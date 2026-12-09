@@ -1,0 +1,106 @@
+<%
+  const inputCls = "mt-2 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary";
+  const swatch = { blue: "#1f63b5", indigo: "#4f46e5", teal: "#0f766e", green: "#15803d", violet: "#7c3aed" };
+  const themeLabel = { light: "Light", dark: "Dark", system: "Match my device" };
+  function field(id, label, value, opts) {
+    opts = opts || {};
+%>
+    <div class="<%= opts.span ? 'sm:col-span-2' : '' %>">
+      <label for="<%= id %>" class="block text-sm font-medium text-gray-700"><%= label %></label>
+      <% if (opts.area) { %>
+        <textarea id="<%= id %>" name="<%= id %>" rows="3" placeholder="<%= opts.placeholder || '' %>" class="<%= inputCls %>"><%= value %></textarea>
+      <% } else { %>
+        <input type="<%= opts.type || 'text' %>" id="<%= id %>" name="<%= id %>" value="<%= value %>" placeholder="<%= opts.placeholder || '' %>"
+          <%= opts.step ? 'step=' + opts.step : '' %> <%= opts.type === 'number' ? 'min=0' : '' %> class="<%= inputCls %>">
+      <% } %>
+      <% if (opts.hint) { %><p class="mt-1 text-xs text-gray-500"><%= opts.hint %></p><% } %>
+      <% if (errors && errors[id]) { %><p class="mt-1 text-sm text-red-600"><%= errors[id] %></p><% } %>
+    </div>
+<% } %>
+
+<div>
+
+  <div>
+    <p class="text-sm font-medium text-gray-500">Account</p>
+    <h1 class="mt-1 text-3xl font-bold tracking-tight text-gray-900">Settings</h1>
+    <p class="mt-2 text-sm text-gray-600">Your business details, invoice defaults and how Blue Mali looks.</p>
+  </div>
+
+  <div class="mt-6"><%- include("../partials/flash") %></div>
+
+  <% if (errors && Object.keys(errors).length > 0) { %>
+    <div class="rounded-lg border border-red-200 bg-red-50 p-4">
+      <p class="text-sm font-semibold text-red-800">Please fix the following:</p>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-red-700">
+        <% Object.values(errors).forEach((e) => { %><li><%= e %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <form action="/settings" method="POST" class="mt-8 space-y-8">
+
+    <div class="rounded-xl border border-gray-200 bg-white p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Business details</h2>
+      <p class="mt-1 text-sm text-gray-600">These will appear on your invoices.</p>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        <% field("businessName", "Business name", settings.businessName, { span: true }) %>
+        <% field("vatNumber", "VAT number", settings.vatNumber, { hint: "Leave empty if you're not VAT registered." }) %>
+        <% field("address", "Address", settings.address, { area: true, span: true }) %>
+        <% field("bankDetails", "Bank details", settings.bankDetails, { area: true, span: true, placeholder: "Bank, account holder, account number, branch code" }) %>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Invoice defaults</h2>
+      <p class="mt-1 text-sm text-gray-600">Used when you create a new invoice.</p>
+      <div class="mt-6 grid gap-6 sm:grid-cols-3">
+        <% field("invoicePrefix", "Invoice prefix", settings.invoicePrefix, { hint: "e.g. INV gives INV-001. Only affects new invoices." }) %>
+        <% field("defaultDueDays", "Payment terms (days)", settings.defaultDueDays, { type: "number" }) %>
+        <% field("defaultTaxRate", "Default tax (%)", settings.defaultTaxRate, { type: "number", step: "0.01", hint: "South African VAT is 15%." }) %>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Appearance</h2>
+      <p class="mt-1 text-sm text-gray-600">Changes preview instantly. Press Save to keep them.</p>
+
+      <p class="mt-6 text-sm font-medium text-gray-700">Theme</p>
+      <div class="mt-2 grid gap-3 sm:grid-cols-3">
+        <% themes.forEach((t) => { %>
+          <label class="cursor-pointer">
+            <input type="radio" name="theme" value="<%= t %>" class="peer sr-only" <%= settings.theme === t ? "checked" : "" %>>
+            <span class="block rounded-lg border border-gray-300 px-4 py-3 text-center text-sm font-medium text-gray-700 peer-checked:border-primary peer-checked:ring-2 peer-checked:ring-primary"><%= themeLabel[t] %></span>
+          </label>
+        <% }) %>
+      </div>
+
+      <p class="mt-6 text-sm font-medium text-gray-700">Accent colour</p>
+      <div class="mt-2 flex flex-wrap gap-4">
+        <% accents.forEach((a) => { %>
+          <label class="cursor-pointer" title="<%= a %>">
+            <input type="radio" name="accent" value="<%= a %>" class="peer sr-only" <%= settings.accent === a ? "checked" : "" %>>
+            <span class="block h-10 w-10 rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-gray-50 peer-checked:ring-gray-900" style="background: <%= swatch[a] %>"></span>
+          </label>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit" class="rounded-lg bg-primary px-5 py-3 text-sm font-medium text-white transition hover:bg-primary-hover">Save settings</button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  // Live preview of theme and accent while choosing.
+  document.querySelectorAll('input[name="theme"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      var t = r.value === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : r.value;
+      document.documentElement.dataset.theme = t;
+    });
+  });
+  document.querySelectorAll('input[name="accent"]').forEach(function (r) {
+    r.addEventListener("change", function () { document.documentElement.dataset.accent = r.value; });
+  });
+</script>

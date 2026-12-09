@@ -1,0 +1,111 @@
+<%
+  const pickerList = clients.map((c) => ({ id: c._id, name: c.name, company: c.company || "", email: c.email || "", number: c.clientNumber }));
+  const pickerCurrent = pickerList.find((c) => c.id === selected);
+  const pickerInput = "mt-2 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary";
+%>
+<div id="clientPicker" class="relative">
+
+  <label for="clientSearch" class="block text-sm font-medium text-gray-700">Client</label>
+
+  <input type="hidden" name="clientId" id="clientId" value="<%= pickerCurrent ? pickerCurrent.id : '' %>">
+
+  <input type="text" id="clientSearch" autocomplete="off" placeholder="Search your clients or add a new one"
+    value="<%= pickerCurrent ? pickerCurrent.name : '' %>" class="<%= pickerInput %> py-3 px-4 shadow-sm">
+
+  <ul id="clientList" class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg"></ul>
+
+  <!-- Add a client without leaving the invoice -->
+  <div id="clientNew" class="mt-3 hidden rounded-lg border border-gray-200 bg-gray-50 p-4">
+    <p class="text-sm font-semibold text-gray-900">New client</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <input type="text" id="newName" placeholder="Name" class="<%= pickerInput %> mt-0">
+      <input type="email" id="newEmail" placeholder="Email" class="<%= pickerInput %> mt-0">
+      <input type="text" id="newPhone" placeholder="Phone (optional)" class="<%= pickerInput %> mt-0">
+      <input type="text" id="newCompany" placeholder="Company (optional)" class="<%= pickerInput %> mt-0">
+    </div>
+    <p id="clientNewError" class="mt-2 text-sm text-red-600"></p>
+    <div class="mt-3 flex gap-3">
+      <button type="button" id="newSave" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover">Save client</button>
+      <button type="button" id="newCancel" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700">Cancel</button>
+    </div>
+  </div>
+
+  <script type="application/json" id="clientData"><%- JSON.stringify(pickerList).replace(/</g, "\\u003c") %></script>
+
+  <script>
+    (function () {
+      var data = JSON.parse(document.getElementById("clientData").textContent);
+      var hidden = document.getElementById("clientId");
+      var search = document.getElementById("clientSearch");
+      var list = document.getElementById("clientList");
+      var panel = document.getElementById("clientNew");
+      var errBox = document.getElementById("clientNewError");
+      var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
+      var $ = function (id) { return document.getElementById(id); };
+
+      function choose(c) {
+        hidden.value = c.id;
+        search.value = c.name;
+        list.classList.add("hidden");
+        panel.classList.add("hidden");
+      }
+
+      function openPanel() {
+        $("newName").value = search.value;
+        errBox.textContent = "";
+        list.classList.add("hidden");
+        panel.classList.remove("hidden");
+        $("newName").focus();
+      }
+
+      function render() {
+        var q = search.value.trim().toLowerCase();
+        list.innerHTML = "";
+        data.filter(function (c) {
+          return (c.number + " " + c.name + " " + c.company + " " + c.email).toLowerCase().indexOf(q) !== -1;
+        }).slice(0, 30).forEach(function (c) {
+          var li = document.createElement("li");
+          li.className = "cursor-pointer px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100";
+          li.textContent = c.name + (c.company ? " (" + c.company + ")" : "") + "  ·  " + c.number;
+          li.addEventListener("mousedown", function (e) { e.preventDefault(); choose(c); });
+          list.appendChild(li);
+        });
+        var add = document.createElement("li");
+        add.className = "cursor-pointer border-t border-gray-200 px-4 py-2.5 text-sm font-medium text-primary hover:bg-gray-100";
+        add.textContent = "+ Add a new client";
+        add.addEventListener("mousedown", function (e) { e.preventDefault(); openPanel(); });
+        list.appendChild(add);
+        list.classList.remove("hidden");
+      }
+
+      search.addEventListener("focus", render);
+      search.addEventListener("input", function () { hidden.value = ""; render(); });
+      search.addEventListener("blur", function () { list.classList.add("hidden"); });
+
+      $("newCancel").addEventListener("click", function () { panel.classList.add("hidden"); });
+
+      $("newSave").addEventListener("click", function () {
+        errBox.textContent = "";
+        fetch("/clients/quick", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+          body: JSON.stringify({ name: $("newName").value, email: $("newEmail").value, phone: $("newPhone").value, company: $("newCompany").value })
+        })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              errBox.textContent = Object.values(res.j.errors || {})[0] || "Couldn't save the client.";
+              return;
+            }
+            var c = res.j.client;
+            var item = { id: c._id, name: c.name, company: c.company || "", email: c.email || "", number: c.clientNumber };
+            data.push(item);
+            choose(item);
+            ["newName", "newEmail", "newPhone", "newCompany"].forEach(function (id) { $(id).value = ""; });
+          })
+          .catch(function () { errBox.textContent = "Couldn't reach the server. Try again."; });
+      });
+    })();
+  </script>
+
+</div>

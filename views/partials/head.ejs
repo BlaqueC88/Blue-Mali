@@ -1,0 +1,30 @@
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+  <script>
+    // Apply the saved theme before the page paints (no flash of the wrong colours).
+    (function () {
+      var theme = "<%= typeof theme !== 'undefined' ? theme : 'light' %>";
+      if (theme === "system") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.accent = "<%= typeof accent !== 'undefined' ? accent : 'blue' %>";
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/output.css">
+  <link rel="icon" href="data:,">
+  <style>html,body{max-width:100%;overflow-x:hidden}</style>
+  <script>
+    // Adds the CSRF token to every POST form on the page.
+    document.addEventListener("DOMContentLoaded", function () {
+      var token = "<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>";
+      document.querySelectorAll('form[method="POST" i], form[method="post"]').forEach(function (f) {
+        if (f.querySelector('input[name="_csrf"]')) return;
+        var i = document.createElement("input");
+        i.type = "hidden"; i.name = "_csrf"; i.value = token;
+        f.appendChild(i);
+      });
+    });
+  </script>
+</head>

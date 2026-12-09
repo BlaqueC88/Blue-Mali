@@ -1,0 +1,210 @@
+<div>
+
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+
+    <div>
+
+      <p class="text-sm font-medium text-gray-500">
+        Client
+      </p>
+
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-gray-900">
+        <%= client.name %>
+      </h1>
+
+      <% if (client.company) { %>
+
+        <p class="mt-2 text-sm text-gray-600">
+          <%= client.company %>
+        </p>
+
+      <% } %>
+
+    </div>
+
+
+    <div class="flex gap-3">
+
+      <a
+        href="/clients/<%= client._id %>/edit"
+        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+      >
+        Edit
+      </a>
+
+      <form
+        action="/clients/<%= client._id %>/delete"
+        method="POST"
+        onsubmit="return confirm('Are you sure you want to delete this client?');"
+      >
+
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+        >
+          Delete
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+
+  <!-- Contact information -->
+  <div class="mt-8 grid gap-6 lg:grid-cols-2">
+
+
+    <!-- Contact -->
+    <div class="rounded-xl border border-gray-200 bg-white p-6">
+
+      <h2 class="text-lg font-semibold text-gray-900">
+        Contact information
+      </h2>
+
+
+      <dl class="mt-6 space-y-5">
+
+
+        <!-- Email -->
+        <div>
+
+          <dt class="text-sm text-gray-500">
+            Email
+          </dt>
+
+          <dd class="mt-1 text-sm font-medium text-gray-900">
+
+            <% if (client.email) { %>
+
+              <a
+                href="mailto:<%= client.email %>"
+                class="hover:underline"
+              >
+                <%= client.email %>
+              </a>
+
+            <% } else { %>
+
+              —
+
+            <% } %>
+
+          </dd>
+
+        </div>
+
+
+        <!-- Phone -->
+        <div>
+
+          <dt class="text-sm text-gray-500">
+            Phone
+          </dt>
+
+          <dd class="mt-1 text-sm font-medium text-gray-900">
+
+            <% if (client.phone) { %>
+
+              <a
+                href="tel:<%= client.phone %>"
+                class="hover:underline"
+              >
+                <%= client.phone %>
+              </a>
+
+            <% } else { %>
+
+              —
+
+            <% } %>
+
+          </dd>
+
+        </div>
+
+
+        <!-- Company -->
+        <div>
+
+          <dt class="text-sm text-gray-500">
+            Company
+          </dt>
+
+          <dd class="mt-1 text-sm font-medium text-gray-900">
+            <%= client.company || "—" %>
+          </dd>
+
+        </div>
+
+
+      </dl>
+
+    </div>
+
+
+    <!-- Address -->
+    <div class="rounded-xl border border-gray-200 bg-white p-6">
+
+      <h2 class="text-lg font-semibold text-gray-900">
+        Address
+      </h2>
+
+
+      <div class="mt-6">
+
+        <% if (client.address) { %>
+
+          <p class="whitespace-pre-line text-sm leading-6 text-gray-700">
+            <%= client.address %>
+          </p>
+
+        <% } else { %>
+
+          <p class="text-sm text-gray-500">
+            No address has been added.
+          </p>
+
+        <% } %>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+
+  <!-- Notes -->
+  <% if (client.notes) { %>
+
+    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6">
+
+      <h2 class="font-semibold text-gray-900">
+        Notes
+      </h2>
+
+      <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-600">
+        <%= client.notes %>
+      </p>
+
+    </div>
+
+  <% } %>
+
+
+  <!-- Navigation -->
+  <div class="mt-8">
+
+    <a
+      href="/clients"
+      class="text-sm font-medium text-gray-600 hover:text-gray-900"
+    >
+      ← Back to clients
+    </a>
+
+  </div>
+
+</div>

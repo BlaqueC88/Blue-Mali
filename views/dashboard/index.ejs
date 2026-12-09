@@ -1,0 +1,828 @@
+<div class="space-y-8">
+
+  <!-- Header -->
+  <div>
+    <p class="text-sm font-medium text-gray-500">
+      Overview
+    </p>
+
+    <h1 class="mt-1 text-3xl font-bold tracking-tight text-gray-900">
+      Welcome back, <%= user.name %>!
+    </h1>
+
+    <p class="mt-2 text-sm text-gray-600">
+      Here's what's happening with your business today.
+    </p>
+  </div>
+
+
+  <!-- Statistics -->
+  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+
+    <!-- Clients -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium text-gray-500">
+            Total Clients
+          </p>
+
+          <p class="mt-2 text-3xl font-bold text-gray-900">
+            <%= totalClients %>
+          </p>
+        </div>
+
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100">
+          <span class="text-xl">👥</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Invoices -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium text-gray-500">
+            Total Invoices
+          </p>
+
+          <p class="mt-2 text-3xl font-bold text-gray-900">
+            <%= totalInvoices %>
+          </p>
+        </div>
+
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100">
+          <span class="text-xl">🧾</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Total Invoiced -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium text-gray-500">
+            Total Invoiced
+          </p>
+
+          <p class="mt-2 text-3xl font-bold text-gray-900">
+            R <%= Number(totalInvoiced).toFixed(2) %>
+          </p>
+        </div>
+
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100">
+          <span class="text-xl">💰</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Outstanding -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium text-gray-500">
+            Outstanding
+          </p>
+
+          <p class="mt-2 text-3xl font-bold text-gray-900">
+            R <%= Number(totalOutstanding).toFixed(2) %>
+          </p>
+        </div>
+
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100">
+          <span class="text-xl">⏳</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+    <!-- Quick Actions -->
+    <div>
+      <div class="mb-4">
+        <h2 class="text-lg font-semibold text-gray-900">
+          Quick Actions
+        </h2>
+  
+        <p class="mt-1 text-sm text-gray-500">
+          Get things done quickly.
+        </p>
+      </div>
+  
+  
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+        <!-- Create Invoice -->
+        <a
+          href="/invoices/create"
+          class="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
+        >
+  
+          <div class="flex items-center gap-4">
+  
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white transition group-hover:scale-105">
+              <span class="text-lg">＋</span>
+            </div>
+  
+            <div>
+              <h3 class="font-semibold text-gray-900">
+                Create Invoice
+              </h3>
+  
+              <p class="mt-1 text-sm text-gray-500">
+                Create a new invoice
+              </p>
+            </div>
+  
+          </div>
+  
+        </a>
+  
+  
+        <!-- Add Client -->
+        <a
+          href="/clients/create"
+          class="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
+        >
+  
+          <div class="flex items-center gap-4">
+  
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100 transition group-hover:scale-105">
+              <span class="text-lg">👤</span>
+            </div>
+  
+            <div>
+              <h3 class="font-semibold text-gray-900">
+                Add Client
+              </h3>
+  
+              <p class="mt-1 text-sm text-gray-500">
+                Add a new client
+              </p>
+            </div>
+  
+          </div>
+  
+        </a>
+  
+  
+        <!-- View Invoices -->
+        <a
+          href="/invoices"
+          class="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
+        >
+  
+          <div class="flex items-center gap-4">
+  
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100 transition group-hover:scale-105">
+              <span class="text-lg">🧾</span>
+            </div>
+  
+            <div>
+              <h3 class="font-semibold text-gray-900">
+                View Invoices
+              </h3>
+  
+              <p class="mt-1 text-sm text-gray-500">
+                Manage your invoices
+              </p>
+            </div>
+  
+          </div>
+  
+        </a>
+  
+  
+        <!-- View Clients -->
+        <a
+          href="/clients"
+          class="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
+        >
+  
+          <div class="flex items-center gap-4">
+  
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100 transition group-hover:scale-105">
+              <span class="text-lg">👥</span>
+            </div>
+  
+            <div>
+              <h3 class="font-semibold text-gray-900">
+                View Clients
+              </h3>
+  
+              <p class="mt-1 text-sm text-gray-500">
+                Manage your clients
+              </p>
+            </div>
+  
+          </div>
+  
+        </a>
+  
+      </div>
+    </div>
+
+
+  <!-- Revenue and Status -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+    <!-- Revenue Chart -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-2">
+
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900">
+          Revenue Overview
+        </h2>
+
+        <p class="mt-1 text-sm text-gray-500">
+          Your invoiced revenue over time.
+        </p>
+      </div>
+
+
+      <% if (monthlyRevenue.length > 0) { %>
+
+        <div class="relative mt-6 h-72">
+          <canvas id="revenueChart"></canvas>
+        </div>
+
+      <% } else { %>
+
+        <div class="mt-6 flex h-72 items-center justify-center rounded-xl bg-gray-50">
+          <div class="text-center">
+
+            <p class="text-sm font-medium text-gray-500">
+              No revenue data yet
+            </p>
+
+            <p class="mt-1 text-sm text-gray-400">
+              Create an invoice to start tracking revenue.
+            </p>
+
+          </div>
+        </div>
+
+      <% } %>
+
+    </div>
+
+
+    <!-- Invoice Status -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900">
+          Invoice Status
+        </h2>
+
+        <p class="mt-1 text-sm text-gray-500">
+          Current invoice breakdown.
+        </p>
+      </div>
+
+
+      <!-- Status Chart -->
+      <% if (totalInvoices > 0) { %>
+
+        <div class="relative mx-auto mt-6 h-52 w-full max-w-xs">
+          <canvas id="statusChart"></canvas>
+        </div>
+
+      <% } else { %>
+
+        <div class="mt-6 flex h-52 items-center justify-center rounded-xl bg-gray-50">
+          <p class="text-sm text-gray-400">
+            No invoice data yet.
+          </p>
+        </div>
+
+      <% } %>
+
+
+      <!-- Status Counts -->
+      <div class="mt-6 space-y-4">
+
+        <!-- Draft -->
+        <div class="flex items-center justify-between">
+
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-gray-400"></span>
+
+            <span class="text-sm text-gray-600">
+              Draft
+            </span>
+          </div>
+
+          <span class="text-sm font-semibold text-gray-900">
+            <%= statusCounts.Draft %>
+          </span>
+
+        </div>
+
+
+        <!-- Pending -->
+        <div class="flex items-center justify-between">
+
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-yellow-400"></span>
+
+            <span class="text-sm text-gray-600">
+              Pending
+            </span>
+          </div>
+
+          <span class="text-sm font-semibold text-gray-900">
+            <%= statusCounts.Pending %>
+          </span>
+
+        </div>
+
+
+        <!-- Paid -->
+        <div class="flex items-center justify-between">
+
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-green-500"></span>
+
+            <span class="text-sm text-gray-600">
+              Paid
+            </span>
+          </div>
+
+          <span class="text-sm font-semibold text-gray-900">
+            <%= statusCounts.Paid %>
+          </span>
+
+        </div>
+
+
+        <!-- Overdue -->
+        <div class="flex items-center justify-between">
+
+          <div class="flex items-center gap-3">
+            <span class="h-3 w-3 rounded-full bg-red-500"></span>
+
+            <span class="text-sm text-gray-600">
+              Overdue
+            </span>
+          </div>
+
+          <span class="text-sm font-semibold text-gray-900">
+            <%= statusCounts.Overdue %>
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <!-- Paid Amount -->
+      <div class="mt-8 border-t border-gray-200 pt-6">
+
+        <p class="text-sm text-gray-500">
+          Paid Revenue
+        </p>
+
+        <p class="mt-1 text-2xl font-bold text-gray-900">
+          R <%= Number(totalPaid).toFixed(2) %>
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Recent Invoices -->
+  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm">
+
+    <div class="flex flex-col gap-3 border-b border-gray-200 p-6 sm:flex-row sm:items-center sm:justify-between">
+
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900">
+          Recent Invoices
+        </h2>
+
+        <p class="mt-1 text-sm text-gray-500">
+          Your five most recent invoices.
+        </p>
+      </div>
+
+      <a
+        href="/invoices"
+        class="text-sm font-medium text-gray-700 hover:text-gray-900"
+      >
+        View all invoices →
+      </a>
+
+    </div>
+
+
+    <% if (recentInvoices.length === 0) { %>
+
+      <div class="p-10 text-center">
+
+        <p class="text-sm text-gray-500">
+          You don't have any invoices yet.
+        </p>
+
+        <a
+          href="/invoices/create"
+          class="mt-4 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover"
+        >
+          Create your first invoice
+        </a>
+
+      </div>
+
+    <% } else { %>
+
+      <div class="overflow-x-auto">
+
+        <table class="min-w-full divide-y divide-gray-200">
+
+          <thead class="bg-gray-50">
+
+            <tr>
+
+              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Invoice
+              </th>
+
+              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Issue Date
+              </th>
+
+              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Total
+              </th>
+
+              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Status
+              </th>
+
+              <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Action
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody class="divide-y divide-gray-200 bg-white">
+
+            <% recentInvoices.forEach((invoice) => { %>
+
+              <tr class="transition hover:bg-gray-50">
+
+                <td class="whitespace-nowrap px-6 py-4">
+                  <span class="text-sm font-semibold text-gray-900">
+                    <%= invoice.invoiceNumber %>
+                  </span>
+                </td>
+
+
+                <td class="whitespace-nowrap px-6 py-4">
+                  <span class="text-sm text-gray-600">
+                    <%= invoice.issueDate %>
+                  </span>
+                </td>
+
+
+                <td class="whitespace-nowrap px-6 py-4">
+                  <span class="text-sm font-medium text-gray-900">
+                    R <%= Number(invoice.total).toFixed(2) %>
+                  </span>
+                </td>
+
+
+                <td class="whitespace-nowrap px-6 py-4">
+
+                  <% if (invoice.status === "Paid") { %>
+
+                    <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
+                      Paid
+                    </span>
+
+                  <% } else if (invoice.status === "Pending") { %>
+
+                    <span class="inline-flex rounded-full bg-yellow-100 px-3 py-1 text-xs font-medium text-yellow-700">
+                      Pending
+                    </span>
+
+                  <% } else if (invoice.status === "Overdue") { %>
+
+                    <span class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                      Overdue
+                    </span>
+
+                  <% } else { %>
+
+                    <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
+                      Draft
+                    </span>
+
+                  <% } %>
+
+                </td>
+
+
+                <td class="whitespace-nowrap px-6 py-4 text-right">
+
+                  <a
+                    href="/invoices/<%= invoice._id %>"
+                    class="text-sm font-medium text-gray-700 hover:text-gray-900"
+                  >
+                    View
+                  </a>
+
+                </td>
+
+              </tr>
+
+            <% }); %>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    <% } %>
+
+  </div>
+
+</div>
+
+
+<!-- Chart.js -->
+<script src="/vendor/chart.js"></script>
+
+
+<script>
+
+  /*
+   * Revenue chart data
+   */
+
+  const themeStyle = getComputedStyle(document.documentElement);
+  const primary = themeStyle.getPropertyValue("--primary").trim() || "#1f63b5";
+  Chart.defaults.color = themeStyle.getPropertyValue("--color-gray-500").trim() || "#5b6f8f";
+  Chart.defaults.borderColor = themeStyle.getPropertyValue("--color-gray-200").trim() || "#d9e3f1";
+
+  const revenueData =
+    <%- JSON.stringify(monthlyRevenue) %>;
+
+  const revenueCanvas =
+    document.getElementById("revenueChart");
+
+
+  if (
+    revenueCanvas &&
+    revenueData.length > 0
+  ) {
+
+    const labels =
+      revenueData.map((item) => {
+
+        const [year, month] =
+          item.month.split("-");
+
+        const date =
+          new Date(
+            Number(year),
+            Number(month) - 1
+          );
+
+        return date.toLocaleDateString(
+          "en-ZA",
+          {
+            month: "short",
+            year: "numeric"
+          }
+        );
+
+      });
+
+
+    const values =
+      revenueData.map((item) =>
+        Number(item.total)
+      );
+
+
+    new Chart(
+      revenueCanvas,
+      {
+        type: "line",
+
+        data: {
+          labels,
+
+          datasets: [
+            {
+              label: "Revenue",
+
+              borderColor: primary,
+
+              backgroundColor: primary + "1a",
+
+              pointBackgroundColor: primary,
+
+              data: values,
+
+              tension: 0.35,
+
+              fill: true,
+
+              borderWidth: 2,
+
+              pointRadius: 4,
+
+              pointHoverRadius: 6
+            }
+          ]
+        },
+
+
+        options: {
+          responsive: true,
+
+          maintainAspectRatio: false,
+
+          interaction: {
+            intersect: false,
+            mode: "index"
+          },
+
+
+          plugins: {
+
+            legend: {
+              display: false
+            },
+
+
+            tooltip: {
+              callbacks: {
+
+                label: function(context) {
+
+                  const value =
+                    Number(context.raw);
+
+                  return ` R ${value.toFixed(2)}`;
+
+                }
+
+              }
+            }
+
+          },
+
+
+          scales: {
+
+            y: {
+              beginAtZero: true,
+
+              ticks: {
+
+                callback: function(value) {
+                  return `R ${value}`;
+                }
+
+              }
+
+            },
+
+
+            x: {
+
+              grid: {
+                display: false
+              }
+
+            }
+
+          }
+
+        }
+
+      }
+    );
+
+  }
+
+
+  /*
+   * Invoice status chart
+   */
+
+  const statusCanvas =
+    document.getElementById("statusChart");
+
+
+  if (
+    statusCanvas &&
+    <%= totalInvoices %> > 0
+  ) {
+
+    new Chart(
+      statusCanvas,
+      {
+        type: "doughnut",
+
+        data: {
+
+          labels: [
+            "Draft",
+            "Pending",
+            "Paid",
+            "Overdue"
+          ],
+
+          datasets: [
+            {
+              data: [
+                <%= statusCounts.Draft %>,
+                <%= statusCounts.Pending %>,
+                <%= statusCounts.Paid %>,
+                <%= statusCounts.Overdue %>
+              ],
+
+              borderWidth: 0,
+
+              backgroundColor: [
+                "#8fa2bf",
+                "#facc15",
+                "#22c55e",
+                "#ef4444"
+              ]
+            }
+          ]
+
+        },
+
+
+        options: {
+
+          responsive: true,
+
+          maintainAspectRatio: false,
+
+
+          cutout: "68%",
+
+
+          plugins: {
+
+            legend: {
+              display: false
+            },
+
+
+            tooltip: {
+
+              callbacks: {
+
+                label: function(context) {
+
+                  const value =
+                    context.raw;
+
+                  const total =
+                    context.dataset.data.reduce(
+                      (sum, number) =>
+                        sum + number,
+                      0
+                    );
+
+                  const percentage =
+                    total > 0
+                      ? ((value / total) * 100).toFixed(1)
+                      : 0;
+
+                  return ` ${context.label}: ${value} (${percentage}%)`;
+
+                }
+
+              }
+
+            }
+
+          }
+
+        }
+
+      }
+    );
+
+  }
+
+</script>
