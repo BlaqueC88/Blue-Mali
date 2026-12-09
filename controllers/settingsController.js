@@ -1,0 +1,39 @@
+import { Settings } from "../db/store.js";
+import { page, fail, uid } from "./helpers.js";
+
+export const THEMES = ["light", "dark", "system"];
+export const ACCENTS = ["blue", "indigo", "teal", "green", "violet"];
+
+const text = (v, max) => String(v ?? "").trim().slice(0, max);
+
+const SettingsController = {
+  page: (req, res) => page(req, res, "settings/index", "Settings", { settings: req.settings, themes: THEMES, accents: ACCENTS }),
+
+  async save(req, res) {
+    const b = req.body;
+    const values = {
+      businessName: text(b.businessName, 120), address: text(b.address, 400), vatNumber: text(b.vatNumber, 30), bankDetails: text(b.bankDetails, 400),
+      invoicePrefix: text(b.invoicePrefix, 6).toUpperCase(), defaultDueDays: Number(b.defaultDueDays), defaultTaxRate: Number(b.defaultTaxRate),
+      theme: b.theme, accent: b.accent
+    };
+    const errors = {};
+    if (!/^[A-Z0-9]{1,6}$/.test(values.invoicePrefix)) errors.invoicePrefix = "Use 1 to 6 letters or numbers.";
+    if (!Number.isInteger(values.defaultDueDays) || values.defaultDueDays < 0 || values.defaultDueDays > 365) errors.defaultDueDays = "Enter a whole number from 0 to 365.";
+    if (!(values.defaultTaxRate >= 0 && values.defaultTaxRate <= 100)) errors.defaultTaxRate = "Tax must be between 0 and 100.";
+    if (!THEMES.includes(values.theme)) errors.theme = "Choose a theme.";
+    if (!ACCENTS.includes(values.accent)) errors.accent = "Choose an accent colour.";
+
+    if (Object.keys(errors).length) {
+      return page(req, res, "settings/index", "Settings", { settings: values, errors, themes: THEMES, accents: ACCENTS }, 400);
+    }
+    try {
+      await Settings.save(uid(req), values);
+      req.flash("success", "Settings saved.");
+      return res.redirect("/settings");
+    } catch (e) {
+      return fail(req, res, "/settings", e, "Something went wrong while saving your settings.");
+    }
+  }
+};
+
+export default SettingsController;
