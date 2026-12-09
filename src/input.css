@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/* Don't scan the generated stylesheet for class names. */
+@source not "../public";
+
+/*
+ * Blue Mali palette, inspired by the blues of the R100 note.
+ *   brand   accent blues
+ *   ink     dark navy surfaces (landing page)
+ *   gray    blue-tinted neutrals, replacing Tailwind's default grays everywhere
+ */
+@theme {
+  --color-brand-200: #bcdcf9;
+  --color-brand-300: #8ec5f5;
+  --color-brand-400: #4f9df0;
+  --color-brand-500: #2f80d9;
+  --color-brand-600: #1f63b5;
+  --color-brand-700: #184d8f;
+
+  --color-ink-950: #060f1e;
+  --color-ink-900: #081428;
+  --color-ink-850: #091a33;
+  --color-ink-800: #0c2040;
+  --color-ink-750: #0f2848;
+  --color-ink-700: #143560;
+
+  --color-gray-50: #f5f8fd;
+  --color-gray-100: #eaf0f9;
+  --color-gray-200: #d9e3f1;
+  --color-gray-300: #bccbe0;
+  --color-gray-400: #8fa2bf;
+  --color-gray-500: #5b6f8f;
+  --color-gray-600: #475b7a;
+  --color-gray-700: #36486a;
+  --color-gray-800: #1f3153;
+  --color-gray-900: #0c2040;
+  --color-gray-950: #060f1e;
+}
+
+/*
+ * The app's main action colour. Pages use bg-primary / focus:ring-primary etc.
+ * Because these read CSS variables, changing --primary at runtime (the theme
+ * picker, next) recolours every button, link and focus ring at once.
+ */
+:root {
+  --primary: #1f63b5;
+  --primary-hover: #184d8f;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+}
+
+/* ---------- Accent colours (chosen in Settings) ---------- */
+:root { --primary-soft: #8ec5f5; }
+[data-accent="indigo"] { --primary: #4f46e5; --primary-hover: #4338ca; --primary-soft: #a5b4fc; }
+[data-accent="teal"]   { --primary: #0f766e; --primary-hover: #115e59; --primary-soft: #5eead4; }
+[data-accent="green"]  { --primary: #15803d; --primary-hover: #166534; --primary-soft: #86efac; }
+[data-accent="violet"] { --primary: #7c3aed; --primary-hover: #6d28d9; --primary-soft: #c4b5fd; }
+
+/* ---------- Dark theme: flip the grey scale, darken surfaces ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0e1d38;
+  --color-gray-50: #08122a;
+  --color-gray-100: #12264a;
+  --color-gray-200: #1e3358;
+  --color-gray-300: #2b4470;
+  --color-gray-400: #6f87ad;
+  --color-gray-500: #8fa4c4;
+  --color-gray-600: #a9bbd6;
+  --color-gray-700: #c2d0e6;
+  --color-gray-800: #d8e2f1;
+  --color-gray-900: #eef3fb;
+  --color-gray-950: #f8fbff;
+  --color-red-50: #3a1520;
+  --color-red-100: #4a1a28;
+  --color-red-200: #7f1d2b;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-green-50: #0f2a1d;
+  --color-green-200: #14532d;
+  --color-green-800: #86efac;
+}
+[data-theme="dark"] .bg-white { background-color: var(--surface); }
+[data-theme="dark"] .text-primary { color: var(--primary-soft); }
