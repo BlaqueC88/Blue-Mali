@@ -8,18 +8,18 @@
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?logo=vercel&logoColor=white)
 
-**Live demo: [LIVE_URL](LIVE_URL)**
+**Live demo: [https://blue-mali.vercel.app](https://blue-mali.vercel.app)**
 This is a portfolio project running in PayFast's test mode. Please don't enter real client details.
 
 <p align="center">
-  <img src="docs/screenshots/landing.png" width="30%" alt="Landing page">
-  <img src="docs/screenshots/dashboard.png" width="30%" alt="Dashboard with charts">
-  <img src="docs/screenshots/invoice-form.png" width="30%" alt="Create invoice form">
+  <img src="docs/screenshots/landing.jpg" width="30%" alt="Landing page">
+  <img src="docs/screenshots/dashboard.jpg" width="30%" alt="Dashboard with charts">
+  <img src="docs/screenshots/invoice-form.jpg" width="30%" alt="Create invoice form">
 </p>
 <p align="center">
-  <img src="docs/screenshots/invoice-detail.png" width="30%" alt="Invoice with payments">
-  <img src="docs/screenshots/invoice-print.png" width="30%" alt="Printable tax invoice">
-  <img src="docs/screenshots/settings-dark.png" width="30%" alt="Settings in dark mode">
+  <img src="docs/screenshots/invoice-detail.jpg" width="30%" alt="Invoice with payments">
+  <img src="docs/screenshots/invoice-print.jpg" width="30%" alt="Printable tax invoice">
+  <img src="docs/screenshots/settings-dark.jpg" width="30%" alt="Settings in dark mode">
 </p>
 
 ## Why I built it
