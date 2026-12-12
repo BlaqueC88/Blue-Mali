@@ -17,8 +17,8 @@ const DashboardController = {
         totalClients: clients.length,
         totalInvoices: invoices.length,
         totalInvoiced: sum(invoices),
-        totalPaid: sum(invoices.filter((i) => i.status === "Paid")),
-        totalOutstanding: sum(invoices.filter((i) => i.status === "Pending" || i.status === "Overdue")),
+        totalPaid: invoices.reduce((t, i) => t + i.paid, 0), // money actually received
+        totalOutstanding: invoices.filter((i) => i.status === "Pending" || i.status === "Overdue").reduce((t, i) => t + i.balance, 0),
         statusCounts,
         monthlyRevenue: Object.entries(byMonth).sort(([a], [b]) => a.localeCompare(b)).map(([month, total]) => ({ month, total })),
         recentInvoices: invoices.slice(0, 5) // newest first

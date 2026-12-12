@@ -30,6 +30,13 @@
   </div>
 
 
+  <!-- Search -->
+  <form action="/clients" method="GET" class="mt-6 flex gap-3">
+    <input type="search" name="q" value="<%= q %>" placeholder="Search by name, company, email or client number" class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary">
+    <button type="submit" class="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover">Search</button>
+    <% if (q) { %><a href="/clients" class="px-2 py-2.5 text-sm font-medium text-gray-600 hover:text-gray-900">Clear</a><% } %>
+  </form>
+
   <!-- Flash messages -->
   <% if (success && success.length > 0) { %>
 
@@ -58,7 +65,7 @@
   <!-- Client list -->
   <div class="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white">
 
-    <% if (clients.length === 0) { %>
+    <% if (clients.length === 0 && !q) { %>
 
       <div class="px-6 py-12 text-center">
 
@@ -80,6 +87,7 @@
       </div>
 
     <% } else { %>
+      <% if (clients.length === 0) { %><p class="p-6 text-sm text-gray-500">No clients match your search.</p><% } %>
 
       <div class="overflow-x-auto">
 

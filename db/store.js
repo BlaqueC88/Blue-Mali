@@ -39,7 +39,15 @@ const mapClient = (r) =>
   };
 
 export const Clients = {
-  list: async (u) => (await rows("SELECT * FROM clients WHERE user_id = $1 ORDER BY client_number", [num(u)])).map(mapClient),
+  list: async (u, q = "") => {
+    const p = [num(u)];
+    let where = "";
+    if (q) {
+      p.push(`%${q.replace(/[\\%_]/g, "\\$&")}%`);
+      where = "AND (name ILIKE $2 OR COALESCE(company,'') ILIKE $2 OR COALESCE(email,'') ILIKE $2 OR client_number ILIKE $2)";
+    }
+    return (await rows(`SELECT * FROM clients WHERE user_id = $1 ${where} ORDER BY client_number`, p)).map(mapClient);
+  },
   get: async (u, id) => mapClient(await one("SELECT * FROM clients WHERE user_id = $1 AND id = $2", [num(u), num(id)])),
   create: async (u, c) =>
     mapClient(await one(
@@ -76,20 +84,29 @@ export const Settings = {
 /* ---------------- Invoices ---------------- */
 // A Pending invoice past its due date is shown as Overdue automatically.
 const SELECT = `
-  SELECT i.*,
+  SELECT i.*, c.name AS client_name, COALESCE(c.company, '') AS client_company, c.client_number,
     to_char(i.issue_date, 'YYYY-MM-DD') AS issue, to_char(i.due_date, 'YYYY-MM-DD') AS due,
     CASE WHEN i.status = 'Pending' AND i.due_date < CURRENT_DATE THEN 'Overdue' ELSE i.status END AS shown_status,
+    COALESCE((SELECT SUM(amount_cents) FROM payments WHERE invoice_id = i.id), 0) AS paid_cents,
+    COALESCE((SELECT json_agg(json_build_object('id', id, 'amount', amount_cents / 100.0, 'paidOn', to_char(paid_on, 'YYYY-MM-DD'),
+                                                'method', method, 'note', COALESCE(note, '')) ORDER BY paid_on, id)
+              FROM payments WHERE invoice_id = i.id), '[]') AS payments,
     COALESCE((SELECT json_agg(json_build_object('description', description, 'quantity', quantity, 'price', unit_price_cents / 100.0) ORDER BY position)
               FROM invoice_items WHERE invoice_id = i.id), '[]') AS items
-  FROM invoices i`;
+  FROM invoices i JOIN clients c ON c.id = i.client_id`;
 
-const mapInvoice = (r) =>
-  r && {
+const mapInvoice = (r) => {
+  if (!r) return r;
+  const total = Number(r.total_cents);
+  const paid = Number(r.paid_cents);
+  return {
     _id: String(r.id), userId: String(r.user_id), clientId: String(r.client_id), invoiceNumber: r.invoice_number,
+    clientName: r.client_name, clientCompany: r.client_company, clientNumber: r.client_number,
     issueDate: r.issue, dueDate: r.due, status: r.shown_status, notes: r.notes ?? "",
-    taxRate: Number(r.tax_rate) / 100, subtotal: Number(r.subtotal_cents) / 100, tax: Number(r.tax_cents) / 100,
-    total: Number(r.total_cents) / 100, items: r.items
+    taxRate: Number(r.tax_rate) / 100, subtotal: Number(r.subtotal_cents) / 100, tax: Number(r.tax_cents) / 100, total: total / 100,
+    paid: paid / 100, balance: (total - paid) / 100, payments: r.payments, items: r.items
   };
+};
 
 // Work in cents: line = qty x unit price, tax rounded once on the subtotal.
 function money(items, rate) {
@@ -105,11 +122,32 @@ const putItems = (c, invoiceId, items) =>
     [invoiceId, items.map((_, k) => k), items.map((i) => i.description), items.map((i) => i.quantity), items.map((i) => Math.round(i.price * 100))]
   );
 
+const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
+const paidSoFar = async (c, id) => Number((await c.query("SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE invoice_id = $1", [id])).rows[0].s);
+const addPayment = (c, id, cents, method, note, date = today()) =>
+  c.query("INSERT INTO payments (invoice_id, amount_cents, paid_on, method, note) VALUES ($1,$2,$3,$4,$5)", [id, cents, date, method, note || null]);
+const lockInvoice = async (c, u, id) =>
+  (await c.query("SELECT id, status, total_cents FROM invoices WHERE user_id = $1 AND id = $2 FOR UPDATE", [num(u), num(id)])).rows[0];
+
 const nextSeq = async (q, u) => Number((await q.query("SELECT COALESCE(MAX(seq),0) + 1 AS n FROM invoices WHERE user_id = $1", [num(u)])).rows[0].n);
 const label = (prefix, seq) => `${prefix}-${String(seq).padStart(3, "0")}`;
 
 export const Invoices = {
-  list: async (u) => (await rows(`${SELECT} WHERE i.user_id = $1 ORDER BY i.seq DESC`, [num(u)])).map(mapInvoice),
+  // filters: { q, status, from, to }. Status filters use the shown status (so "Overdue" works).
+  list: async (u, f = {}) => {
+    const p = [num(u)];
+    const where = [];
+    const add = (v) => (p.push(v), `$${p.length}`);
+    if (f.q) {
+      const t = add(`%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
+      where.push(`(t.invoice_number ILIKE ${t} OR t.client_name ILIKE ${t} OR t.client_company ILIKE ${t})`);
+    }
+    if (f.status) where.push(`t.shown_status = ${add(f.status)}`);
+    if (f.from) where.push(`t.issue_date >= ${add(f.from)}::date`);
+    if (f.to) where.push(`t.issue_date <= ${add(f.to)}::date`);
+    const sql = `SELECT * FROM (${SELECT} WHERE i.user_id = $1) t ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY t.seq DESC`;
+    return (await rows(sql, p)).map(mapInvoice);
+  },
   get: async (u, id) => mapInvoice(await one(`${SELECT} WHERE i.user_id = $1 AND i.id = $2`, [num(u), num(id)])),
   previewNumber: async (u, prefix) => label(prefix, await nextSeq(pool, u)),
 
@@ -125,24 +163,71 @@ export const Invoices = {
         [num(u), num(inv.clientId), seq, label(prefix, seq), inv.issueDate, inv.dueDate, inv.status, inv.taxRate * 100, t.subtotal, t.tax, t.total, inv.notes || null]
       );
       await putItems(c, r.id, inv.items);
+      if (inv.status === "Paid" && t.total > 0) await addPayment(c, r.id, t.total, "Other", "Marked as paid");
       return String(r.id);
     }),
 
   update: (u, id, inv) =>
     tx(async (c) => {
+      const cur = await lockInvoice(c, u, id);
+      if (!cur) return false;
       const t = money(inv.items, inv.taxRate);
-      const { rows: [r] } = await c.query(
-        `UPDATE invoices SET client_id=$3, issue_date=$4, due_date=$5, status=$6, tax_rate=$7,
-           subtotal_cents=$8, tax_cents=$9, total_cents=$10, notes=$11
-         WHERE user_id = $1 AND id = $2 RETURNING id`,
-        [num(u), num(id), num(inv.clientId), inv.issueDate, inv.dueDate, inv.status, inv.taxRate * 100, t.subtotal, t.tax, t.total, inv.notes || null]
+      const paid = await paidSoFar(c, cur.id);
+      if (t.total < paid) throw Object.assign(new Error("Total is below the payments already received"), { code: "BELOW_PAID", paid });
+      let status = inv.status;
+      if (status === "Paid" && paid < t.total) await addPayment(c, cur.id, t.total - paid, "Other", "Marked as paid");
+      else if (status !== "Paid" && paid > 0 && paid >= t.total) status = "Paid";
+      await c.query(
+        `UPDATE invoices SET client_id=$2, issue_date=$3, due_date=$4, status=$5, tax_rate=$6,
+           subtotal_cents=$7, tax_cents=$8, total_cents=$9, notes=$10 WHERE id = $1`,
+        [cur.id, num(inv.clientId), inv.issueDate, inv.dueDate, status, inv.taxRate * 100, t.subtotal, t.tax, t.total, inv.notes || null]
       );
-      if (!r) return false;
-      await c.query("DELETE FROM invoice_items WHERE invoice_id = $1", [r.id]);
-      await putItems(c, r.id, inv.items);
+      await c.query("DELETE FROM invoice_items WHERE invoice_id = $1", [cur.id]);
+      await putItems(c, cur.id, inv.items);
       return true;
     }),
 
-  setStatus: async (u, id, status) => (await pool.query("UPDATE invoices SET status = $3 WHERE user_id = $1 AND id = $2", [num(u), num(id), status])).rowCount,
   remove: async (u, id) => (await pool.query("DELETE FROM invoices WHERE user_id = $1 AND id = $2", [num(u), num(id)])).rowCount
+};
+
+/* ---------------- Payments ---------------- */
+// Each function returns { error } or { ok }. A fully paid invoice becomes Paid; removing a payment reopens it.
+export const Payments = {
+  add: (u, invoiceId, p) =>
+    tx(async (c) => {
+      const inv = await lockInvoice(c, u, invoiceId);
+      if (!inv) return { error: "Invoice not found." };
+      if (inv.status === "Paid") return { error: "This invoice is already fully paid." };
+      const balance = Number(inv.total_cents) - (await paidSoFar(c, inv.id));
+      const cents = Math.round(p.amount * 100);
+      if (!(cents > 0)) return { error: "Enter an amount above zero." };
+      if (cents > balance) return { error: `That is more than the balance of R${(balance / 100).toFixed(2)}.` };
+      await addPayment(c, inv.id, cents, p.method, p.note, p.paidOn);
+      const status = cents === balance ? "Paid" : inv.status === "Draft" ? "Pending" : inv.status;
+      await c.query("UPDATE invoices SET status = $2 WHERE id = $1", [inv.id, status]);
+      return { ok: true, full: cents === balance };
+    }),
+
+  payInFull: (u, invoiceId) =>
+    tx(async (c) => {
+      const inv = await lockInvoice(c, u, invoiceId);
+      if (!inv) return { error: "Invoice not found." };
+      const balance = Number(inv.total_cents) - (await paidSoFar(c, inv.id));
+      if (inv.status === "Paid" || balance <= 0) return { error: "This invoice is already fully paid." };
+      await addPayment(c, inv.id, balance, "Other", "Marked as paid");
+      await c.query("UPDATE invoices SET status = 'Paid' WHERE id = $1", [inv.id]);
+      return { ok: true };
+    }),
+
+  remove: (u, invoiceId, paymentId) =>
+    tx(async (c) => {
+      const inv = await lockInvoice(c, u, invoiceId);
+      if (!inv) return { error: "Invoice not found." };
+      const del = await c.query("DELETE FROM payments WHERE id = $1 AND invoice_id = $2", [num(paymentId), inv.id]);
+      if (!del.rowCount) return { error: "Payment not found." };
+      if (inv.status === "Paid" && (await paidSoFar(c, inv.id)) < Number(inv.total_cents)) {
+        await c.query("UPDATE invoices SET status = 'Pending' WHERE id = $1", [inv.id]);
+      }
+      return { ok: true };
+    })
 };

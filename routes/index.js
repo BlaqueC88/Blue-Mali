@@ -4,6 +4,7 @@ import Auth from "../controllers/authController.js";
 import Dashboard from "../controllers/dashboardController.js";
 import Invoices from "../controllers/invoiceController.js";
 import Clients from "../controllers/clientController.js";
+import Payments from "../controllers/paymentController.js";
 import Settings from "../controllers/settingsController.js";
 
 const r = Router();
@@ -26,7 +27,10 @@ r.get("/invoices/create", Invoices.createPage); // keep before /:id
 r.post("/invoices/create", Invoices.create);
 r.get("/invoices/:id/edit", Invoices.editPage);
 r.post("/invoices/:id/edit", Invoices.update);
-r.post("/invoices/:id/status", Invoices.setStatus);
+r.post("/invoices/:id/payments", Payments.add);
+r.post("/invoices/:id/payments/:paymentId/delete", Payments.remove);
+r.post("/invoices/:id/pay-in-full", Payments.payInFull);
+r.get("/invoices/:id/print", Invoices.print);
 r.post("/invoices/:id/delete", Invoices.delete);
 r.get("/invoices/:id", Invoices.show);
 

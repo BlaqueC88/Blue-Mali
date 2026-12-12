@@ -9,7 +9,8 @@ const emailTaken = (e) => e.code === "23505" && e.constraint === "clients_user_e
 const ClientController = {
   async index(req, res) {
     try {
-      return page(req, res, "clients/index", "Clients", { clients: await Clients.list(uid(req)) });
+      const q = String(req.query.q ?? "").trim().slice(0, 60);
+      return page(req, res, "clients/index", "Clients", { clients: await Clients.list(uid(req), q), q });
     } catch (e) {
       return fail(req, res, "/dashboard", e, "Unable to load your clients.");
     }

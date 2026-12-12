@@ -1,3 +1,4 @@
+<% const badge = { Paid: "bg-green-100 text-green-800", Overdue: "bg-red-100 text-red-700", Pending: "bg-yellow-100 text-yellow-800", Draft: "bg-gray-100 text-gray-700" }; %>
 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
   <div>
@@ -41,9 +42,36 @@
 <% } %>
 
 
+<!-- Search and filters -->
+<form action="/invoices" method="GET" class="mt-6 grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
+  <div class="sm:col-span-2">
+    <label for="q" class="block text-xs font-medium text-gray-500">Search</label>
+    <input type="search" id="q" name="q" value="<%= filters.q %>" placeholder="Invoice number or client" class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary">
+  </div>
+  <div>
+    <label for="status" class="block text-xs font-medium text-gray-500">Status</label>
+    <select id="status" name="status" class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary">
+      <option value="">All</option>
+      <% ["Draft", "Pending", "Paid", "Overdue"].forEach((st) => { %><option value="<%= st %>" <%= filters.status === st ? "selected" : "" %>><%= st %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="from" class="block text-xs font-medium text-gray-500">From</label>
+    <input type="date" id="from" name="from" value="<%= filters.from %>" class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary">
+  </div>
+  <div>
+    <label for="to" class="block text-xs font-medium text-gray-500">To</label>
+    <input type="date" id="to" name="to" value="<%= filters.to %>" class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-primary">
+  </div>
+  <div class="flex items-end gap-2">
+    <button type="submit" class="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover">Filter</button>
+    <% if (filters.active) { %><a href="/invoices" class="px-2 py-2.5 text-sm font-medium text-gray-600 hover:text-gray-900">Clear</a><% } %>
+  </div>
+</form>
+
 <!-- Empty State -->
 
-<% if (invoices.length === 0) { %>
+<% if (invoices.length === 0 && !filters.active) { %>
 
   <div class="mt-8 rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
 
@@ -69,6 +97,7 @@
 
 
   <!-- Invoice Table -->
+  <% if (invoices.length === 0) { %><p class="mt-8 text-sm text-gray-500">No invoices match your filters.</p><% } %>
 
   <div class="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
@@ -85,6 +114,7 @@
             >
               Invoice
             </th>
+            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Client</th>
 
 
             <th
@@ -145,6 +175,7 @@
                 </a>
 
               </td>
+              <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-600"><%= invoice.clientName %></td>
 
 
               <!-- Issue Date -->
@@ -179,10 +210,11 @@
               <td class="whitespace-nowrap px-6 py-4">
 
                 <span
-                  class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700"
+                  class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium <%= badge[invoice.status] %>"
                 >
                   <%= invoice.status %>
                 </span>
+                <% if (invoice.paid > 0 && invoice.balance > 0) { %><span class="ml-2 text-xs text-gray-500">Partly paid</span><% } %>
 
               </td>
 

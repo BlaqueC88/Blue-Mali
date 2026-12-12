@@ -82,7 +82,10 @@
   --color-red-800: #fecaca;
   --color-green-50: #0f2a1d;
   --color-green-200: #14532d;
+  --color-green-100: #123a26;
   --color-green-800: #86efac;
+  --color-yellow-100: #3b3210;
+  --color-yellow-800: #fde68a;
 }
 [data-theme="dark"] .bg-white { background-color: var(--surface); }
 [data-theme="dark"] .text-primary { color: var(--primary-soft); }

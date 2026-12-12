@@ -63,3 +63,21 @@ CREATE TABLE IF NOT EXISTS settings (
   theme            TEXT NOT NULL DEFAULT 'light',
   accent           TEXT NOT NULL DEFAULT 'blue'
 );
+
+CREATE TABLE IF NOT EXISTS payments (
+  id           SERIAL PRIMARY KEY,
+  invoice_id   INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  amount_cents BIGINT NOT NULL CHECK (amount_cents > 0),
+  paid_on      DATE NOT NULL,
+  method       TEXT NOT NULL DEFAULT 'EFT',
+  note         TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS payments_invoice_idx ON payments (invoice_id);
+
+-- Invoices already marked Paid before payments existed get one matching payment (safe to re-run).
+INSERT INTO payments (invoice_id, amount_cents, paid_on, method, note)
+SELECT i.id, i.total_cents, i.created_at::date, 'Other', 'Recorded when payments were introduced'
+FROM invoices i
+WHERE i.status = 'Paid' AND i.total_cents > 0
+  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.invoice_id = i.id);

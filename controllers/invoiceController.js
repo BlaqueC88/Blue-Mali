@@ -45,14 +45,22 @@ async function check(req, res, form) {
 
 // Paid invoices are a financial record: they can't be edited until reopened.
 const locked = (req, res, invoice) => {
-  req.flash("error", "Paid invoices are locked. Reopen the invoice if you need to change it.");
+  req.flash("error", "Paid invoices are locked. Remove a payment below if you need to reopen it.");
   return res.redirect(`/invoices/${invoice._id}`);
 };
 
 const InvoiceController = {
   async index(req, res) {
     try {
-      return page(req, res, "invoices/index", "Invoices", { invoices: await Invoices.list(uid(req)) });
+      const q = req.query;
+      const filters = {
+        q: String(q.q ?? "").trim().slice(0, 60),
+        status: STATUSES.includes(q.status) ? q.status : "",
+        from: DATE.test(q.from ?? "") ? q.from : "",
+        to: DATE.test(q.to ?? "") ? q.to : ""
+      };
+      filters.active = Boolean(filters.q || filters.status || filters.from || filters.to);
+      return page(req, res, "invoices/index", "Invoices", { invoices: await Invoices.list(uid(req), filters), filters });
     } catch (e) {
       return fail(req, res, "/dashboard", e, "Unable to load your invoices.");
     }
@@ -92,7 +100,17 @@ const InvoiceController = {
   async show(req, res) {
     const invoice = await Invoices.get(uid(req), req.params.id);
     if (!invoice) return notFound(res);
-    return page(req, res, "invoices/show", `Invoice ${invoice.invoiceNumber}`, { invoice, client: await Clients.get(uid(req), invoice.clientId) });
+    return page(req, res, "invoices/show", `Invoice ${invoice.invoiceNumber}`, { invoice, client: await Clients.get(uid(req), invoice.clientId), today: day() });
+  },
+
+  // Printable invoice (Tax Invoice when you have a VAT number and charge tax). Use the browser's Save as PDF.
+  async print(req, res) {
+    const invoice = await Invoices.get(uid(req), req.params.id);
+    if (!invoice) return notFound(res);
+    return res.render("invoices/print", {
+      layout: false, title: `${invoice.invoiceNumber} | Blue Mali`, theme: "light",
+      invoice, client: await Clients.get(uid(req), invoice.clientId), business: req.settings, owner: req.user
+    });
   },
 
   async editPage(req, res) {
@@ -119,19 +137,12 @@ const InvoiceController = {
       req.flash("success", "Invoice updated successfully.");
       return res.redirect(`/invoices/${existing._id}`);
     } catch (e) {
+      if (e.code === "BELOW_PAID") {
+        req.flash("error", `The total can't be lower than the R${(e.paid / 100).toFixed(2)} already paid.`);
+        return res.redirect(`/invoices/${existing._id}/edit`);
+      }
       return fail(req, res, `/invoices/${existing._id}/edit`, e, "Something went wrong while updating the invoice.");
     }
-  },
-
-  // Mark as paid, or reopen a paid invoice (back to Pending).
-  async setStatus(req, res) {
-    const invoice = await Invoices.get(uid(req), req.params.id);
-    if (!invoice) return notFound(res);
-    const next = req.body.status;
-    if (next !== "Paid" && next !== "Pending") return fail(req, res, `/invoices/${invoice._id}`, null, "Unknown status.");
-    await Invoices.setStatus(uid(req), invoice._id, next);
-    req.flash("success", next === "Paid" ? "Invoice marked as paid." : "Invoice reopened.");
-    return res.redirect(`/invoices/${invoice._id}`);
   },
 
   async delete(req, res) {
