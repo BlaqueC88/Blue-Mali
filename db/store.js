@@ -1,6 +1,8 @@
 // All SQL lives here. Rows are converted to the shapes the views already use
 // (string _id, money in rands, tax rate as a fraction), so controllers stay simple.
+import crypto from "node:crypto";
 import { pool } from "./pool.js";
+import { seal, unseal } from "../core/secrets.js";
 
 const rows = async (sql, params = []) => (await pool.query(sql, params)).rows;
 const one = async (sql, params) => (await rows(sql, params))[0] || null;
@@ -66,11 +68,32 @@ export const Clients = {
 const mapSettings = (r) => ({
   businessName: r?.business_name ?? "", address: r?.address ?? "", vatNumber: r?.vat_number ?? "", bankDetails: r?.bank_details ?? "",
   invoicePrefix: r?.invoice_prefix ?? "INV", defaultDueDays: r?.default_due_days ?? 14, defaultTaxRate: Number(r?.default_tax_rate ?? 15),
-  theme: r?.theme ?? "light", accent: r?.accent ?? "blue"
+  theme: r?.theme ?? "light", accent: r?.accent ?? "blue",
+  payfastMerchantId: r?.payfast_merchant_id ?? "", payfastSandbox: r?.payfast_sandbox ?? true,
+  payfastReady: Boolean(r?.payfast_merchant_id && r?.payfast_merchant_key)
 });
 
 export const Settings = {
   get: async (u) => mapSettings(await one("SELECT * FROM settings WHERE user_id = $1", [num(u)])),
+
+  // The decrypted PayFast details, for server use only (never sent to a page).
+  payfast: async (u) => {
+    const r = await one("SELECT payfast_merchant_id, payfast_merchant_key, payfast_passphrase, payfast_sandbox FROM settings WHERE user_id = $1", [num(u)]);
+    if (!r?.payfast_merchant_id || !r.payfast_merchant_key) return null;
+    return { merchantId: r.payfast_merchant_id, merchantKey: unseal(r.payfast_merchant_key), passphrase: unseal(r.payfast_passphrase), sandbox: r.payfast_sandbox };
+  },
+
+  // Blank key/passphrase means "keep what is saved". clear wipes all PayFast details.
+  savePayfast: async (u, v) =>
+    pool.query(
+      `UPDATE settings SET
+         payfast_merchant_id  = CASE WHEN $6::boolean THEN NULL ELSE $2 END,
+         payfast_sandbox      = $3,
+         payfast_merchant_key = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($4, payfast_merchant_key) END,
+         payfast_passphrase   = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($5, payfast_passphrase) END
+       WHERE user_id = $1`,
+      [num(u), v.merchantId || null, v.sandbox, v.merchantKey ? seal(v.merchantKey) : null, v.passphrase ? seal(v.passphrase) : null, v.clear]
+    ),
   save: async (u, v) =>
     pool.query(
       `INSERT INTO settings (user_id, business_name, address, vat_number, bank_details, invoice_prefix, default_due_days, default_tax_rate, theme, accent)
@@ -104,7 +127,7 @@ const mapInvoice = (r) => {
     clientName: r.client_name, clientCompany: r.client_company, clientNumber: r.client_number,
     issueDate: r.issue, dueDate: r.due, status: r.shown_status, notes: r.notes ?? "",
     taxRate: Number(r.tax_rate) / 100, subtotal: Number(r.subtotal_cents) / 100, tax: Number(r.tax_cents) / 100, total: total / 100,
-    paid: paid / 100, balance: (total - paid) / 100, payments: r.payments, items: r.items
+    paid: paid / 100, balance: (total - paid) / 100, payments: r.payments, items: r.items, payToken: r.pay_token ?? ""
   };
 };
 
@@ -149,6 +172,12 @@ export const Invoices = {
     return (await rows(sql, p)).map(mapInvoice);
   },
   get: async (u, id) => mapInvoice(await one(`${SELECT} WHERE i.user_id = $1 AND i.id = $2`, [num(u), num(id)])),
+  // Used by the public pay page and the PayFast notification (no logged-in user there).
+  getAny: async (id) => mapInvoice(await one(`${SELECT} WHERE i.id = $1`, [num(id)])),
+  byToken: async (token) => mapInvoice(await one(`${SELECT} WHERE i.pay_token = $1`, [token])),
+  // A new random link; the previous one stops working.
+  newPayToken: async (u, id) =>
+    (await one("UPDATE invoices SET pay_token = $3 WHERE user_id = $1 AND id = $2 RETURNING pay_token", [num(u), num(id), crypto.randomBytes(24).toString("base64url")]))?.pay_token ?? null,
   previewNumber: async (u, prefix) => label(prefix, await nextSeq(pool, u)),
 
   // The number is assigned inside the transaction (locked per user) so two saves can't collide.
@@ -193,6 +222,24 @@ export const Invoices = {
 /* ---------------- Payments ---------------- */
 // Each function returns { error } or { ok }. A fully paid invoice becomes Paid; removing a payment reopens it.
 export const Payments = {
+  // A payment confirmed by PayFast. The PayFast reference is unique, so a repeated notification is ignored.
+  fromGateway: (invoiceId, p) =>
+    tx(async (c) => {
+      const inv = (await c.query("SELECT id, status, total_cents FROM invoices WHERE id = $1 FOR UPDATE", [num(invoiceId)])).rows[0];
+      if (!inv) return { error: "Invoice not found." };
+      const balance = Number(inv.total_cents) - (await paidSoFar(c, inv.id));
+      if (inv.status === "Paid" || balance <= 0) return { error: "Invoice is already paid." };
+      if (p.cents > balance) return { error: "Payment is more than the balance, needs a manual check." };
+      const ins = await c.query(
+        `INSERT INTO payments (invoice_id, amount_cents, paid_on, method, note, reference) VALUES ($1,$2,$3,'PayFast',$4,$5)
+         ON CONFLICT (reference) WHERE reference IS NOT NULL DO NOTHING`,
+        [inv.id, p.cents, today(), p.note, p.reference]
+      );
+      if (!ins.rowCount) return { ok: true, duplicate: true };
+      await c.query("UPDATE invoices SET status = $2 WHERE id = $1", [inv.id, p.cents === balance ? "Paid" : inv.status === "Draft" ? "Pending" : inv.status]);
+      return { ok: true };
+    }),
+
   add: (u, invoiceId, p) =>
     tx(async (c) => {
       const inv = await lockInvoice(c, u, invoiceId);

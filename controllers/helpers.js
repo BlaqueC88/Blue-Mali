@@ -12,3 +12,6 @@ export const fail = (req, res, back, error, message) => {
   req.flash("error", message);
   return res.redirect(back);
 };
+
+// The site's public address (used for PayFast return and notify links).
+export const baseUrl = (req) => process.env.APP_URL || `${req.protocol}://${req.get("host")}`;

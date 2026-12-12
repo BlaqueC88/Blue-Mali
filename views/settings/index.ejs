@@ -61,6 +61,28 @@
     </div>
 
     <div class="rounded-xl border border-gray-200 bg-white p-6">
+      <h2 class="text-lg font-semibold text-gray-900">Online payments (PayFast)</h2>
+      <p class="mt-1 text-sm text-gray-600">Let clients pay your invoices by card or instant EFT. The money goes straight to your PayFast account.</p>
+      <p class="mt-2 text-sm font-medium <%= settings.payfastReady ? 'text-green-800' : 'text-gray-500' %>"><%= settings.payfastReady ? "PayFast is connected." : "Not connected yet." %></p>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        <% field("pfMerchantId", "Merchant ID", settings.payfastMerchantId, { hint: "From your PayFast account settings." }) %>
+        <div>
+          <label for="pfMerchantKey" class="block text-sm font-medium text-gray-700">Merchant key</label>
+          <input type="password" id="pfMerchantKey" name="pfMerchantKey" autocomplete="off" placeholder="<%= settings.payfastReady ? 'Saved. Leave blank to keep it.' : '' %>" class="<%= inputCls %>">
+        </div>
+        <div>
+          <label for="pfPassphrase" class="block text-sm font-medium text-gray-700">Passphrase</label>
+          <input type="password" id="pfPassphrase" name="pfPassphrase" autocomplete="off" placeholder="<%= settings.payfastReady ? 'Leave blank to keep the saved one.' : 'Only if you set one on PayFast' %>" class="<%= inputCls %>">
+        </div>
+        <div class="flex flex-col justify-end gap-3 text-sm text-gray-700">
+          <label class="flex items-center gap-2"><input type="checkbox" name="pfSandbox" <%= settings.payfastSandbox ? "checked" : "" %>> Test mode (PayFast sandbox, no real money)</label>
+          <% if (settings.payfastReady) { %><label class="flex items-center gap-2"><input type="checkbox" name="pfClear"> Remove my PayFast details</label><% } %>
+        </div>
+      </div>
+      <p class="mt-4 text-xs text-gray-500">Your key and passphrase are encrypted before they are stored.</p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-6">
       <h2 class="text-lg font-semibold text-gray-900">Appearance</h2>
       <p class="mt-1 text-sm text-gray-600">Changes preview instantly. Press Save to keep them.</p>
 

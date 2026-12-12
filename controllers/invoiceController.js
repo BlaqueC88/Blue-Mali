@@ -1,6 +1,6 @@
 import Invoice from "../models/invoice.js";
 import { Invoices, Clients } from "../db/store.js";
-import { page, notFound, fail, uid } from "./helpers.js";
+import { page, notFound, fail, uid, baseUrl } from "./helpers.js";
 
 const STATUSES = ["Draft", "Pending", "Paid", "Overdue"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -100,7 +100,7 @@ const InvoiceController = {
   async show(req, res) {
     const invoice = await Invoices.get(uid(req), req.params.id);
     if (!invoice) return notFound(res);
-    return page(req, res, "invoices/show", `Invoice ${invoice.invoiceNumber}`, { invoice, client: await Clients.get(uid(req), invoice.clientId), today: day() });
+    return page(req, res, "invoices/show", `Invoice ${invoice.invoiceNumber}`, { invoice, client: await Clients.get(uid(req), invoice.clientId), today: day(), payfastReady: req.settings.payfastReady, baseUrl: baseUrl(req) });
   },
 
   // Printable invoice (Tax Invoice when you have a VAT number and charge tax). Use the browser's Save as PDF.
@@ -143,6 +143,15 @@ const InvoiceController = {
       }
       return fail(req, res, `/invoices/${existing._id}/edit`, e, "Something went wrong while updating the invoice.");
     }
+  },
+
+  async payLink(req, res) {
+    const invoice = await Invoices.get(uid(req), req.params.id);
+    if (!invoice) return notFound(res);
+    if (!req.settings.payfastReady) return fail(req, res, `/invoices/${invoice._id}`, null, "Add your PayFast details in Settings first.");
+    await Invoices.newPayToken(uid(req), invoice._id);
+    req.flash("success", "Payment link created.");
+    return res.redirect(`/invoices/${invoice._id}`);
   },
 
   async delete(req, res) {

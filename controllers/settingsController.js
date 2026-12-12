@@ -16,7 +16,9 @@ const SettingsController = {
       invoicePrefix: text(b.invoicePrefix, 6).toUpperCase(), defaultDueDays: Number(b.defaultDueDays), defaultTaxRate: Number(b.defaultTaxRate),
       theme: b.theme, accent: b.accent
     };
+    const pf = { merchantId: text(b.pfMerchantId, 12), merchantKey: text(b.pfMerchantKey, 40), passphrase: text(b.pfPassphrase, 100), sandbox: b.pfSandbox === "on", clear: b.pfClear === "on" };
     const errors = {};
+    if (pf.merchantId && !/^\d{1,12}$/.test(pf.merchantId)) errors.pfMerchantId = "The merchant ID is numbers only.";
     if (!/^[A-Z0-9]{1,6}$/.test(values.invoicePrefix)) errors.invoicePrefix = "Use 1 to 6 letters or numbers.";
     if (!Number.isInteger(values.defaultDueDays) || values.defaultDueDays < 0 || values.defaultDueDays > 365) errors.defaultDueDays = "Enter a whole number from 0 to 365.";
     if (!(values.defaultTaxRate >= 0 && values.defaultTaxRate <= 100)) errors.defaultTaxRate = "Tax must be between 0 and 100.";
@@ -24,10 +26,11 @@ const SettingsController = {
     if (!ACCENTS.includes(values.accent)) errors.accent = "Choose an accent colour.";
 
     if (Object.keys(errors).length) {
-      return page(req, res, "settings/index", "Settings", { settings: values, errors, themes: THEMES, accents: ACCENTS }, 400);
+      return page(req, res, "settings/index", "Settings", { settings: { ...values, payfastMerchantId: pf.merchantId, payfastSandbox: pf.sandbox, payfastReady: req.settings.payfastReady }, errors, themes: THEMES, accents: ACCENTS }, 400);
     }
     try {
       await Settings.save(uid(req), values);
+      await Settings.savePayfast(uid(req), pf);
       req.flash("success", "Settings saved.");
       return res.redirect("/settings");
     } catch (e) {

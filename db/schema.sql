@@ -81,3 +81,15 @@ SELECT i.id, i.total_cents, i.created_at::date, 'Other', 'Recorded when payments
 FROM invoices i
 WHERE i.status = 'Paid' AND i.total_cents > 0
   AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.invoice_id = i.id);
+
+-- Online payments (PayFast). Keys are stored encrypted by the app.
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS payfast_merchant_id  TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS payfast_merchant_key TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS payfast_passphrase   TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS payfast_sandbox      BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pay_token TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS invoices_pay_token_key ON invoices (pay_token) WHERE pay_token IS NOT NULL;
+
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS reference TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS payments_reference_key ON payments (reference) WHERE reference IS NOT NULL;
