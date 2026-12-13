@@ -215,6 +215,31 @@
   </div>
 
 
+  <% if (compliance) { %>
+  <!-- VAT invoice check -->
+  <div class="mt-8 rounded-xl border p-6 <%= compliance.complete ? 'border-green-200 bg-green-50' : 'border-yellow-200 bg-yellow-100' %>">
+    <h2 class="font-semibold text-gray-900">VAT invoice check</h2>
+    <p class="mt-1 text-sm text-gray-700">
+      <% if (compliance.tiny) { %>
+        At R50 or less, SARS doesn't require a tax invoice.
+      <% } else if (compliance.full) { %>
+        This invoice is over R5,000, so SARS requires a <strong>full tax invoice</strong>, which includes your client's details.
+      <% } else { %>
+        Up to R5,000, an <strong>abridged tax invoice</strong> is enough.
+      <% } %>
+    </p>
+    <ul class="mt-4 space-y-2 text-sm text-gray-800">
+      <% compliance.items.forEach((item) => { %>
+        <li class="flex gap-2">
+          <span class="font-semibold"><%= item.state === "ok" ? "✓" : item.state === "info" ? "i" : "!" %></span>
+          <span><%= item.text %><% if (item.href) { %> &middot; <a href="<%= item.href %>" class="font-medium text-primary hover:underline">Fix</a><% } %></span>
+        </li>
+      <% }) %>
+    </ul>
+    <p class="mt-4 text-xs text-gray-600">Invoice numbers, dates, descriptions, quantities, VAT and totals are always included. Issue the invoice within 21 days of the supply. This is a checklist, not tax advice.</p>
+  </div>
+  <% } %>
+
   <% const methods = ["EFT", "Cash", "Card", "PayFast", "Other"]; %>
   <!-- Payments -->
   <div class="mt-8 rounded-xl border border-gray-200 bg-white p-6">

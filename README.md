@@ -32,9 +32,10 @@ I wanted a real project with a real backend: money, data that has to stay correc
 - **Clients:** add, edit and search them. A client with invoices can't be deleted.
 - **Invoices:** line items, VAT, and automatic numbering per user (`INV-001`, or your own prefix). An unpaid invoice past its due date shows as **Overdue** by itself.
 - **Payments:** record part-payments with a date and method. When the balance reaches zero the invoice becomes **Paid** and locks. Removing a payment reopens it.
-- **Tax Invoice:** a clean printable page (save it as PDF) with your business details, VAT number and bank details.
+- **Tax Invoice:** a clean printable page (save it as PDF) laid out around SARS's VAT invoice checklist: your details and VAT number, your client's address and VAT number, serial number, date, VAT and totals. A built-in check flags anything missing, depending on whether the invoice is over R5,000.
 - **Online payments:** share a private link and the client pays through **PayFast**. Payments are confirmed server-to-server before they are recorded.
 - **Settings:** business details, invoice defaults, light/dark/system theme and five accent colours.
+- **Reports:** revenue and VAT by month, payments received, unpaid invoices by age, top clients and a CSV export for your accountant.
 - **Dashboard:** totals, outstanding balances, invoice status breakdown and revenue over time.
 - **Search and filters** on invoices and clients.
 
@@ -106,7 +107,7 @@ docs/          screenshots and my learning notes
 
 ## Roadmap
 
-- Client VAT number on the Tax Invoice (SARS requires the buyer's details on larger invoices)
+- Credit notes and voiding, because an issued tax invoice shouldn't be deleted
 - Recurring invoices and emailing invoices to clients
 - Plans: a free tier with limits and a paid tier with online payments, billed through PayFast subscriptions
 - Automated tests and a CI pipeline

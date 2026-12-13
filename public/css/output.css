@@ -34,6 +34,7 @@
     --color-gray-500: #5b6f8f;
     --color-gray-600: #475b7a;
     --color-gray-700: #36486a;
+    --color-gray-800: #1f3153;
     --color-gray-900: #0c2040;
     --color-gray-950: #060f1e;
     --color-black: #000;
@@ -458,6 +459,9 @@
   .h-52 {
     height: calc(var(--spacing) * 52);
   }
+  .h-64 {
+    height: calc(var(--spacing) * 64);
+  }
   .h-72 {
     height: calc(var(--spacing) * 72);
   }
@@ -646,6 +650,9 @@
   .justify-end {
     justify-content: flex-end;
   }
+  .gap-1 {
+    gap: var(--spacing);
+  }
   .gap-2 {
     gap: calc(var(--spacing) * 2);
   }
@@ -794,6 +801,9 @@
   }
   .border-ink-950 {
     border-color: var(--color-ink-950);
+  }
+  .border-primary {
+    border-color: var(--primary);
   }
   .border-red-200 {
     border-color: var(--color-red-200);
@@ -1194,6 +1204,9 @@
   .text-gray-700 {
     color: var(--color-gray-700);
   }
+  .text-gray-800 {
+    color: var(--color-gray-800);
+  }
   .text-gray-900 {
     color: var(--color-gray-900);
   }
@@ -1428,6 +1441,14 @@
     .hover\:bg-red-700:hover {
       background-color: var(--color-red-700);
     }
+    .hover\:bg-white\/5:hover {
+      background-color: color-mix(in srgb, #fff 5%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-white\/5:hover {
+        background-color: color-mix(in oklab, var(--color-white) 5%, transparent);
+      }
+    }
     .hover\:text-gray-900:hover {
       color: var(--color-gray-900);
     }
@@ -1500,6 +1521,9 @@
     }
     .sm\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .sm\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .sm\:flex-row {
       flex-direction: row;

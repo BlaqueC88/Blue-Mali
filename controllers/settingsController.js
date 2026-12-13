@@ -12,12 +12,13 @@ const SettingsController = {
   async save(req, res) {
     const b = req.body;
     const values = {
-      businessName: text(b.businessName, 120), address: text(b.address, 400), vatNumber: text(b.vatNumber, 30), bankDetails: text(b.bankDetails, 400),
+      businessName: text(b.businessName, 120), address: text(b.address, 400), vatNumber: text(b.vatNumber, 30).replace(/\s+/g, ""), bankDetails: text(b.bankDetails, 400),
       invoicePrefix: text(b.invoicePrefix, 6).toUpperCase(), defaultDueDays: Number(b.defaultDueDays), defaultTaxRate: Number(b.defaultTaxRate),
       theme: b.theme, accent: b.accent
     };
     const pf = { merchantId: text(b.pfMerchantId, 12), merchantKey: text(b.pfMerchantKey, 40), passphrase: text(b.pfPassphrase, 100), sandbox: b.pfSandbox === "on", clear: b.pfClear === "on" };
     const errors = {};
+    if (values.vatNumber && !/^4\d{9}$/.test(values.vatNumber)) errors.vatNumber = "A South African VAT number has 10 digits and starts with 4.";
     if (pf.merchantId && !/^\d{1,12}$/.test(pf.merchantId)) errors.pfMerchantId = "The merchant ID is numbers only.";
     if (!/^[A-Z0-9]{1,6}$/.test(values.invoicePrefix)) errors.invoicePrefix = "Use 1 to 6 letters or numbers.";
     if (!Number.isInteger(values.defaultDueDays) || values.defaultDueDays < 0 || values.defaultDueDays > 365) errors.defaultDueDays = "Enter a whole number from 0 to 365.";

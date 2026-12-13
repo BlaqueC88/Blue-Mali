@@ -3,7 +3,12 @@ import { Clients } from "../db/store.js";
 import { page, notFound, fail, uid } from "./helpers.js";
 
 // Only these fields are accepted from the form.
-const fields = (b) => ({ name: b.name, email: b.email, phone: b.phone, company: b.company, address: b.address, notes: b.notes });
+const fields = (b) => ({
+  name: b.name, email: b.email, phone: b.phone, company: b.company, address: b.address, notes: b.notes,
+  vatNumber: String(b.vatNumber ?? "").replace(/\s+/g, "")
+});
+// South African VAT numbers have 10 digits and start with 4.
+const vatCheck = (v) => (v && !/^4\d{9}$/.test(v) ? { vatNumber: "A South African VAT number has 10 digits and starts with 4." } : {});
 const emailTaken = (e) => e.code === "23505" && e.constraint === "clients_user_email_key";
 
 const ClientController = {
@@ -22,7 +27,8 @@ const ClientController = {
     const data = fields(req.body);
     const redo = (errors) => page(req, res, "clients/create", "Add Client", { errors, data }, 400);
     const result = Client.prepare({ ...data, userId: String(uid(req)) }, await Clients.list(uid(req)));
-    if (!result.valid) return redo(result.errors);
+    const vat = vatCheck(data.vatNumber);
+    if (!result.valid || vat.vatNumber) return redo({ ...(result.errors || {}), ...vat });
     try {
       await Clients.create(uid(req), result.data);
       req.flash("success", "Client created successfully.");
@@ -64,7 +70,8 @@ const ClientController = {
     const data = fields(req.body);
     const redo = (errors) => page(req, res, "clients/edit", "Edit Client", { client, data, errors }, 400);
     const result = Client.prepare({ ...data, userId: String(uid(req)), clientNumber: client.clientNumber }, []);
-    if (!result.valid) return redo(result.errors);
+    const vat = vatCheck(data.vatNumber);
+    if (!result.valid || vat.vatNumber) return redo({ ...(result.errors || {}), ...vat });
     try {
       await Clients.update(uid(req), client._id, result.data);
       req.flash("success", "Client updated successfully.");

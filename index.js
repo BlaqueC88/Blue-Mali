@@ -51,6 +51,10 @@ app.use((req, res, next) => {
   res.locals.error = req.flash("error");
   next();
 });
+app.use((req, res, next) => {
+  res.locals.currentPath = req.path; // lets the menu highlight the current page
+  next();
+});
 app.use(csrf);
 
 app.use(routes);

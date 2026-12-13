@@ -93,3 +93,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS invoices_pay_token_key ON invoices (pay_token)
 
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS reference TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS payments_reference_key ON payments (reference) WHERE reference IS NOT NULL;
+
+-- Client VAT number (SARS wants it on full tax invoices when the buyer is a VAT vendor).
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS vat_number TEXT;

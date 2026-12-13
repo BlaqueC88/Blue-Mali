@@ -88,8 +88,11 @@
       <!-- Mobile Menu Button -->
       <button
         type="button"
+        id="landing-menu-button"
         class="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 md:hidden"
         aria-label="Open navigation menu"
+        aria-controls="landing-menu"
+        aria-expanded="false"
       >
         <svg
           class="h-5 w-5"
@@ -107,6 +110,17 @@
       </button>
 
     </nav>
+
+    <!-- Mobile menu -->
+    <div id="landing-menu" class="hidden border-t border-white/10 bg-ink-900 px-6 py-4 md:hidden">
+      <div class="flex flex-col gap-1 text-sm">
+        <a href="#features" class="rounded-lg px-3 py-3 text-white/80 hover:bg-white/5 hover:text-white">Features</a>
+        <a href="#how-it-works" class="rounded-lg px-3 py-3 text-white/80 hover:bg-white/5 hover:text-white">How it works</a>
+        <a href="#about" class="rounded-lg px-3 py-3 text-white/80 hover:bg-white/5 hover:text-white">About</a>
+        <a href="/auth/login" class="rounded-lg px-3 py-3 text-white/80 hover:bg-white/5 hover:text-white">Log in</a>
+        <a href="/auth/signup" class="mt-2 rounded-full bg-brand-400 px-5 py-3 text-center font-semibold text-ink-950 hover:bg-brand-300">Get started</a>
+      </div>
+    </div>
   </header>
 
 
@@ -732,5 +746,19 @@
   <!-- Footer -->
   <%- include("partials/footer") %>
 
+<script>
+  (function () {
+    var button = document.getElementById("landing-menu-button");
+    var menu = document.getElementById("landing-menu");
+    if (!button || !menu) return;
+    function setOpen(open) {
+      menu.classList.toggle("hidden", !open);
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    button.addEventListener("click", function () { setOpen(button.getAttribute("aria-expanded") !== "true"); });
+    menu.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { setOpen(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+  })();
+</script>
 </body>
 </html>

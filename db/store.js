@@ -37,7 +37,7 @@ export const Users = {
 const mapClient = (r) =>
   r && {
     _id: String(r.id), userId: String(r.user_id), clientNumber: r.client_number, name: r.name,
-    email: r.email ?? "", phone: r.phone ?? "", company: r.company ?? "", address: r.address ?? "", notes: r.notes ?? ""
+    email: r.email ?? "", phone: r.phone ?? "", company: r.company ?? "", vatNumber: r.vat_number ?? "", address: r.address ?? "", notes: r.notes ?? ""
   };
 
 export const Clients = {
@@ -53,14 +53,14 @@ export const Clients = {
   get: async (u, id) => mapClient(await one("SELECT * FROM clients WHERE user_id = $1 AND id = $2", [num(u), num(id)])),
   create: async (u, c) =>
     mapClient(await one(
-      `INSERT INTO clients (user_id, client_number, name, email, phone, company, address, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [num(u), c.clientNumber, c.name, c.email, c.phone, c.company, c.address, c.notes])),
+      `INSERT INTO clients (user_id, client_number, name, email, phone, company, address, notes, vat_number)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [num(u), c.clientNumber, c.name, c.email, c.phone, c.company, c.address, c.notes, c.vatNumber || null])),
   update: async (u, id, c) =>
     mapClient(await one(
-      `UPDATE clients SET name=$3, email=$4, phone=$5, company=$6, address=$7, notes=$8
+      `UPDATE clients SET name=$3, email=$4, phone=$5, company=$6, address=$7, notes=$8, vat_number=$9
        WHERE user_id = $1 AND id = $2 RETURNING *`,
-      [num(u), num(id), c.name, c.email, c.phone, c.company, c.address, c.notes])),
+      [num(u), num(id), c.name, c.email, c.phone, c.company, c.address, c.notes, c.vatNumber || null])),
   remove: async (u, id) => (await pool.query("DELETE FROM clients WHERE user_id = $1 AND id = $2", [num(u), num(id)])).rowCount
 };
 
@@ -277,4 +277,43 @@ export const Payments = {
       }
       return { ok: true };
     })
+};
+
+/* ---------------- Reports ---------------- */
+// Draft invoices are not issued yet, so reports leave them out. Amounts come back in cents.
+const ISSUED = "i.user_id = $1 AND i.status <> 'Draft' AND i.issue_date BETWEEN $2::date AND $3::date";
+const PAID_BY_INVOICE = "LEFT JOIN (SELECT invoice_id, SUM(amount_cents) AS paid FROM payments GROUP BY invoice_id) pd ON pd.invoice_id = i.id";
+
+export const Reports = {
+  overview: async (u, from, to) => {
+    const p = [num(u), from, to];
+    const [totals] = await rows(
+      `SELECT COUNT(*)::int AS n, COALESCE(SUM(i.subtotal_cents),0) AS subtotal, COALESCE(SUM(i.tax_cents),0) AS tax, COALESCE(SUM(i.total_cents),0) AS total
+       FROM invoices i WHERE ${ISSUED}`, p);
+    const [received] = await rows(
+      `SELECT COALESCE(SUM(pay.amount_cents),0) AS received FROM payments pay JOIN invoices i ON i.id = pay.invoice_id
+       WHERE i.user_id = $1 AND pay.paid_on BETWEEN $2::date AND $3::date`, p);
+    const invoicedByMonth = await rows(
+      `SELECT to_char(i.issue_date,'YYYY-MM') AS month, SUM(i.subtotal_cents) AS subtotal, SUM(i.tax_cents) AS tax, SUM(i.total_cents) AS total
+       FROM invoices i WHERE ${ISSUED} GROUP BY 1`, p);
+    const receivedByMonth = await rows(
+      `SELECT to_char(pay.paid_on,'YYYY-MM') AS month, SUM(pay.amount_cents) AS received FROM payments pay JOIN invoices i ON i.id = pay.invoice_id
+       WHERE i.user_id = $1 AND pay.paid_on BETWEEN $2::date AND $3::date GROUP BY 1`, p);
+    const topClients = await rows(
+      `SELECT c.name, COUNT(*)::int AS n, SUM(i.total_cents) AS total, SUM(i.total_cents - COALESCE(pd.paid,0)) AS outstanding
+       FROM invoices i JOIN clients c ON c.id = i.client_id ${PAID_BY_INVOICE}
+       WHERE ${ISSUED} GROUP BY c.id, c.name ORDER BY total DESC LIMIT 5`, p);
+    // Unpaid balances right now, grouped by how late they are (not limited to the period).
+    const aging = await rows(
+      `SELECT bucket, COUNT(*)::int AS n, SUM(bal) AS balance FROM (
+         SELECT CASE WHEN i.due_date >= CURRENT_DATE THEN 'Not due yet'
+                     WHEN CURRENT_DATE - i.due_date <= 30 THEN '1 to 30 days late'
+                     WHEN CURRENT_DATE - i.due_date <= 60 THEN '31 to 60 days late'
+                     WHEN CURRENT_DATE - i.due_date <= 90 THEN '61 to 90 days late'
+                     ELSE 'Over 90 days late' END AS bucket,
+                i.total_cents - COALESCE(pd.paid,0) AS bal
+         FROM invoices i ${PAID_BY_INVOICE} WHERE i.user_id = $1 AND i.status IN ('Pending','Overdue')
+       ) t WHERE bal > 0 GROUP BY bucket`, [num(u)]);
+    return { totals, received: received.received, invoicedByMonth, receivedByMonth, topClients, aging };
+  }
 };

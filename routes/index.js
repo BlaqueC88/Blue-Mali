@@ -5,6 +5,7 @@ import Dashboard from "../controllers/dashboardController.js";
 import Invoices from "../controllers/invoiceController.js";
 import Clients from "../controllers/clientController.js";
 import Payments from "../controllers/paymentController.js";
+import Reports from "../controllers/reportController.js";
 import Pay from "../controllers/payController.js";
 import Settings from "../controllers/settingsController.js";
 
@@ -49,6 +50,9 @@ r.get("/clients/:id/edit", Clients.editPage);
 r.post("/clients/:id/edit", Clients.update);
 r.post("/clients/:id/delete", Clients.delete);
 r.get("/clients/:id", Clients.show);
+
+r.get("/reports", Reports.page);
+r.get("/reports/export.csv", Reports.exportCsv);
 
 r.get("/settings", Settings.page);
 r.post("/settings", Settings.save);

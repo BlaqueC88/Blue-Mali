@@ -1,5 +1,6 @@
 import Invoice from "../models/invoice.js";
 import { Invoices, Clients } from "../db/store.js";
+import { checkTaxInvoice } from "../core/taxInvoice.js";
 import { page, notFound, fail, uid, baseUrl } from "./helpers.js";
 
 const STATUSES = ["Draft", "Pending", "Paid", "Overdue"];
@@ -100,7 +101,8 @@ const InvoiceController = {
   async show(req, res) {
     const invoice = await Invoices.get(uid(req), req.params.id);
     if (!invoice) return notFound(res);
-    return page(req, res, "invoices/show", `Invoice ${invoice.invoiceNumber}`, { invoice, client: await Clients.get(uid(req), invoice.clientId), today: day(), payfastReady: req.settings.payfastReady, baseUrl: baseUrl(req) });
+    const client = await Clients.get(uid(req), invoice.clientId);
+    return page(req, res, "invoices/show", `Invoice ${invoice.invoiceNumber}`, { invoice, client, compliance: checkTaxInvoice({ invoice, client, business: req.settings }), today: day(), payfastReady: req.settings.payfastReady, baseUrl: baseUrl(req) });
   },
 
   // Printable invoice (Tax Invoice when you have a VAT number and charge tax). Use the browser's Save as PDF.

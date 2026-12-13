@@ -1,0 +1,180 @@
+<%
+  const fmt = (n) => "R" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const monthLabel = (m) => new Date(m + "-01T12:00:00").toLocaleDateString("en-ZA", { month: "short", year: "numeric" });
+  const qs = "from=" + range.from + "&to=" + range.to;
+  const input = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-primary focus:ring-1 focus:ring-primary";
+  const th = "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500";
+  const empty = summary.count === 0 && months.every((m) => m.received === 0);
+%>
+
+<div>
+
+  <div>
+    <p class="text-sm font-medium text-gray-500">Reports</p>
+    <h1 class="mt-1 text-3xl font-bold tracking-tight text-gray-900">Your numbers</h1>
+    <p class="mt-2 text-sm text-gray-600">What you invoiced, what you were paid, VAT charged and who still owes you.</p>
+  </div>
+
+  <div class="mt-6"><%- include("../partials/flash") %></div>
+
+  <!-- Period -->
+  <div class="rounded-xl border border-gray-200 bg-white p-4">
+    <div class="flex flex-wrap gap-2">
+      <% presets.forEach(([key, label]) => { %>
+        <a href="/reports?range=<%= key %>" class="rounded-full border px-3 py-1.5 text-sm font-medium <%= range.preset === key ? 'border-primary bg-primary text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100' %>"><%= label %></a>
+      <% }) %>
+    </div>
+    <form action="/reports" method="GET" class="mt-4 grid gap-3 sm:grid-cols-4">
+      <div>
+        <label for="from" class="block text-xs font-medium text-gray-500">From</label>
+        <input type="date" id="from" name="from" value="<%= range.from %>" class="<%= input %>">
+      </div>
+      <div>
+        <label for="to" class="block text-xs font-medium text-gray-500">To</label>
+        <input type="date" id="to" name="to" value="<%= range.to %>" class="<%= input %>">
+      </div>
+      <div class="flex items-end">
+        <button type="submit" class="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover">Update</button>
+      </div>
+      <div class="flex items-end">
+        <a href="/reports/export.csv?<%= qs %>" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-center text-sm font-medium text-gray-700 transition hover:bg-gray-100">Download CSV</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Summary -->
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Invoiced (excl. VAT)</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900"><%= fmt(summary.subtotal) %></p>
+      <p class="mt-1 text-xs text-gray-500"><%= summary.count %> invoice<%= summary.count === 1 ? "" : "s" %></p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">VAT charged</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900"><%= fmt(summary.tax) %></p>
+      <p class="mt-1 text-xs text-gray-500">Total with VAT: <%= fmt(summary.total) %></p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Payments received</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900"><%= fmt(summary.received) %></p>
+      <p class="mt-1 text-xs text-gray-500">Paid in this period</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Still owed to you</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900"><%= fmt(outstanding) %></p>
+      <p class="mt-1 text-xs text-gray-500">All unpaid invoices, today</p>
+    </div>
+  </div>
+
+  <% if (empty) { %>
+
+    <div class="mt-6 rounded-xl border border-dashed border-gray-300 p-10 text-center">
+      <p class="text-sm font-medium text-gray-900">No invoices or payments in this period.</p>
+      <p class="mt-1 text-sm text-gray-600">Try a wider date range.</p>
+    </div>
+
+  <% } else { %>
+
+    <!-- Chart -->
+    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6">
+      <h2 class="font-semibold text-gray-900">Invoiced and received by month</h2>
+      <div class="mt-4 h-64"><canvas id="monthChart"></canvas></div>
+    </div>
+
+    <!-- By month -->
+    <div class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <div class="border-b border-gray-200 px-6 py-4"><h2 class="font-semibold text-gray-900">By month</h2></div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="<%= th %> text-left">Month</th>
+              <th class="<%= th %> text-right">Invoiced (excl. VAT)</th>
+              <th class="<%= th %> text-right">VAT</th>
+              <th class="<%= th %> text-right">Total</th>
+              <th class="<%= th %> text-right">Received</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% months.forEach((m) => { %>
+              <tr>
+                <td class="whitespace-nowrap px-4 py-3 text-gray-900"><%= monthLabel(m.month) %></td>
+                <td class="whitespace-nowrap px-4 py-3 text-right text-gray-700"><%= fmt(m.subtotal) %></td>
+                <td class="whitespace-nowrap px-4 py-3 text-right text-gray-700"><%= fmt(m.tax) %></td>
+                <td class="whitespace-nowrap px-4 py-3 text-right text-gray-700"><%= fmt(m.total) %></td>
+                <td class="whitespace-nowrap px-4 py-3 text-right text-gray-700"><%= fmt(m.received) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  <% } %>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+
+    <!-- Who owes you -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <div class="border-b border-gray-200 px-6 py-4"><h2 class="font-semibold text-gray-900">Unpaid invoices by age</h2></div>
+      <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <tbody class="divide-y divide-gray-200">
+          <% aging.forEach((a) => { %>
+            <tr>
+              <td class="px-6 py-3 text-gray-900"><%= a.bucket %></td>
+              <td class="px-4 py-3 text-right text-gray-500"><%= a.n %> invoice<%= a.n === 1 ? "" : "s" %></td>
+              <td class="px-6 py-3 text-right font-medium text-gray-900"><%= fmt(a.balance) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Top clients -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <div class="border-b border-gray-200 px-6 py-4"><h2 class="font-semibold text-gray-900">Top clients in this period</h2></div>
+      <% if (topClients.length === 0) { %>
+        <p class="px-6 py-4 text-sm text-gray-500">No invoices in this period.</p>
+      <% } else { %>
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+          <tbody class="divide-y divide-gray-200">
+            <% topClients.forEach((c) => { %>
+              <tr>
+                <td class="px-6 py-3 text-gray-900"><%= c.name %><span class="block text-xs text-gray-500"><%= c.n %> invoice<%= c.n === 1 ? "" : "s" %></span></td>
+                <td class="px-6 py-3 text-right"><span class="font-medium text-gray-900"><%= fmt(c.total) %></span><span class="block text-xs text-gray-500"><%= c.outstanding > 0 ? fmt(c.outstanding) + " owing" : "Paid up" %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+
+  </div>
+
+  <p class="mt-6 text-xs text-gray-500">Draft invoices are left out. Figures are in rands and based on invoice issue dates. Payments are counted on the date they were received.</p>
+
+</div>
+
+<% if (!empty) { %>
+<script src="/vendor/chart.js"></script>
+<script>
+  (function () {
+    var css = getComputedStyle(document.documentElement);
+    var primary = css.getPropertyValue("--primary").trim() || "#1f63b5";
+    Chart.defaults.color = css.getPropertyValue("--color-gray-500").trim() || "#5b6f8f";
+    Chart.defaults.borderColor = css.getPropertyValue("--color-gray-200").trim() || "#d9e3f1";
+    var months = <%- JSON.stringify(months).replace(/</g, "\\u003c") %>;
+    new Chart(document.getElementById("monthChart"), {
+      type: "bar",
+      data: {
+        labels: months.map(function (m) { return new Date(m.month + "-01T12:00:00").toLocaleDateString("en-ZA", { month: "short", year: "2-digit" }); }),
+        datasets: [
+          { label: "Invoiced", data: months.map(function (m) { return m.total; }), backgroundColor: primary },
+          { label: "Received", data: months.map(function (m) { return m.received; }), backgroundColor: "#22c55e" }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+  })();
+</script>
+<% } %>

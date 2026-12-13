@@ -66,35 +66,13 @@
 
       <!-- Navigation -->
       <nav class="flex-1 space-y-1 px-3 py-6">
-
-        <a
-          href="/dashboard"
-          class="flex items-center rounded-lg bg-primary px-3 py-2.5 text-sm font-medium text-white"
-        >
-          Dashboard
-        </a>
-
-        <a
-          href="/invoices"
-          class="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
-        >
-          Invoices
-        </a>
-
-        <a
-          href="/clients"
-          class="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
-        >
-          Clients
-        </a>
-
-        <a
-          href="/settings"
-          class="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-gray-900"
-        >
-          Settings
-        </a>
-
+        <%
+          const here = typeof currentPath !== "undefined" ? currentPath : "";
+          const links = [["Dashboard", "/dashboard"], ["Invoices", "/invoices"], ["Clients", "/clients"], ["Reports", "/reports"], ["Settings", "/settings"]];
+        %>
+        <% links.forEach(([label, href]) => { const on = here === href || here.startsWith(href + "/"); %>
+          <a href="<%= href %>" class="flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition <%= on ? 'bg-primary text-white' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900' %>"<%- on ? ' aria-current="page"' : "" %>><%= label %></a>
+        <% }) %>
       </nav>
 
 
@@ -157,43 +135,21 @@
 
 
 <script>
+  (function () {
+    var button = document.getElementById("mobile-menu-button");
+    var sidebar = document.getElementById("sidebar");
+    var overlay = document.getElementById("sidebar-overlay");
+    if (!button || !sidebar || !overlay) return;
 
-  const menuButton = document.getElementById("mobile-menu-button");
-  const sidebar = document.getElementById("sidebar");
-  const overlay = document.getElementById("sidebar-overlay");
+    function setOpen(open) {
+      sidebar.classList.toggle("-translate-x-full", !open);
+      overlay.classList.toggle("hidden", !open);
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    }
 
-  function openSidebar() {
-
-    sidebar.classList.remove("-translate-x-full");
-    overlay.classList.remove("hidden");
-
-    menuButton.setAttribute(
-      "aria-expanded",
-      "true"
-    );
-
-  }
-
-  function closeSidebar() {
-
-    sidebar.classList.add("-translate-x-full");
-    overlay.classList.add("hidden");
-
-    menuButton.setAttribute(
-      "aria-expanded",
-      "false"
-    );
-
-  }
-
-  menuButton.addEventListener(
-    "click",
-    openSidebar
-  );
-
-  overlay.addEventListener(
-    "click",
-    closeSidebar
-  );
-
+    button.addEventListener("click", function () { setOpen(button.getAttribute("aria-expanded") !== "true"); });
+    overlay.addEventListener("click", function () { setOpen(false); });
+    sidebar.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { setOpen(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+  })();
 </script>

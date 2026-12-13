@@ -42,6 +42,13 @@ const ClientSchema = new Schema({
     trim: true
   },
 
+  vatNumber: {
+    required: false,
+    type: "string",
+    maxLength: 20,
+    trim: true
+  },
+
   address: {
     required: false,
     type: "string",
